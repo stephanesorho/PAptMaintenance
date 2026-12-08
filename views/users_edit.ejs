@@ -1,52 +1,31 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>
-        User Edit
-    </title>
-    <%- include('./partials/css.ejs') %>
+  <title>Edit Tenant · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
 </head>
-
 <body>
-    <%- include("./partials/navBar.ejs") %>
-        <h1>
-            Edit user <%= user?.user_id %>
-        </h1>
-        <div class="container">
-
-
-            <%- include("./partials/errMsg.ejs") %>
-                <form action="/users/<%= user?.user_id %>/edit" method="POST">
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Tenant Name
-                            <input type="text" value="<%= user.name %>" name="name" class="form-control">
-                        </label>
-                    </div>
-                    <div class="mb-3">
-
-                        <label class="form-label">
-                            Unit Number
-                            <input type="text" value="<%= user.apt_number %>" name="apt_number" class="form-control">
-                        </label>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Email
-                            <input type="text" value="<%= user.email %>" name="email" class="form-control">
-                        </label>
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-primary">Edit</button>
-                    </div>
-                </form>
-
-        </div>
-
-
-
-        <%- include("./partials/footer.ejs") %>
-
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container narrow">
+    <h1>Edit tenant <%= user?.user_id %></h1>
+    <%- include("./partials/errMsg.ejs") %>
+    <form action="/users/<%= user?.user_id %>/edit" method="POST" class="card-form">
+      <div class="mb-3">
+        <label class="form-label" for="name">Tenant Name</label>
+        <input id="name" type="text" value="<%= user.name %>" name="name" class="form-control" required maxlength="60">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="apt_number">Unit Number</label>
+        <input id="apt_number" type="number" value="<%= user.apt_number %>" name="apt_number" class="form-control" required min="1">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="email">Email</label>
+        <input id="email" type="email" value="<%= user.email %>" name="email" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="/" class="btn btn-link">Back to tenants</a>
+    </form>
+  </main>
+  <%- include("./partials/footer.ejs") %>
 </body>
-
 </html>

@@ -1,45 +1,31 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>
-        User Create
-    </title>
-    <%- include('./partials/css.ejs') %>
+  <title>Create Tenant · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
 </head>
-
 <body>
-    <%- include("./partials/navBar.ejs") %>
-        <h1>
-            Create User
-        </h1>
-        <div class="container">
-
-            <form action="/users/create" method="POST">
-                <div class="mb-3">
-                    <label class="form-label">
-                        Tenant Name
-                        <input type="text" name="name" class="form-control">
-                    </label>
-                </div>
-                <div class="mb-3">
-
-                    <label class="form-label">
-                        Unit Number
-                        <input type="text" name="apt_number" class="form-control">
-                    </label>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">
-                        Email
-                        <input type="text" name="email" class="form-control">
-                    </label>
-                </div>
-                <div>
-                    <button type="submit" class="btn btn-primary">Create</button>
-                </div>
-            </form>
-        </div>
-        <%- include("./partials/footer.ejs") %>
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container narrow">
+    <h1>Create Tenant</h1>
+    <%- include("./partials/errMsg.ejs") %>
+    <form action="/users/create" method="POST" class="card-form">
+      <div class="mb-3">
+        <label class="form-label" for="name">Tenant Name</label>
+        <input id="name" type="text" name="name" class="form-control" required maxlength="60">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="apt_number">Unit Number</label>
+        <input id="apt_number" type="number" name="apt_number" class="form-control" required min="1">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="email">Email</label>
+        <input id="email" type="email" name="email" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Create</button>
+      <a href="/" class="btn btn-link">Cancel</a>
+    </form>
+  </main>
+  <%- include("./partials/footer.ejs") %>
 </body>
-
 </html>

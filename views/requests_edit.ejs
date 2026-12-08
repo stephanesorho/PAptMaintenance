@@ -1,50 +1,38 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>
-        Request Edit
-    </title>
-    <%- include('./partials/css.ejs') %>
+  <title>Edit Request · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
 </head>
-
 <body>
-    <%- include("./partials/navBar.ejs") %>
-        <h1>
-            Edit request <%= request?.request_id %>
-        </h1>
-        <div class="container">
-            <%- include("./partials/errMsg.ejs") %>
-                <form action="/requests/<%= request?.request_id %>/edit" method="POST">
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Request Title
-                            <input type="text" value="<%= request.request_title %>" name="title" class="form-control">
-                        </label>
-                    </div>
-                    <div class="mb-3">
-
-                        <label class="form-label">
-                            Request #
-                            <input type="text" value="<%= request.request_id %>" name="request_id" class="form-control">
-                        </label>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            User ID
-                            <input type="text" value="<%= request.user_id %>" name="user_id" class="form-control">
-                        </label>
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-primary">Edit</button>
-                    </div>
-                </form>
-
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container narrow">
+    <h1>Edit request <%= request?.request_id %></h1>
+    <p class="text-muted">Tenant: <%= request?.name %> (ID <%= request?.user_id %>)</p>
+    <%- include("./partials/errMsg.ejs") %>
+    <form action="/requests/<%= request?.request_id %>/edit" method="POST" class="card-form">
+      <div class="mb-3">
+        <label class="form-label" for="title">Request Title</label>
+        <input id="title" type="text" value="<%= request.request_title %>" name="title" class="form-control" required maxlength="80">
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6">
+          <label class="form-label" for="priority">Priority</label>
+          <select id="priority" name="priority" class="form-select">
+            <% PRIORITIES.forEach(function(p){ %><option value="<%= p %>" <%= p === request.priority ? "selected" : "" %>><%= p %></option><% }) %>
+          </select>
         </div>
-
-
-
-        <%- include("./partials/footer.ejs") %>
-
+        <div class="col-sm-6">
+          <label class="form-label" for="status">Status</label>
+          <select id="status" name="status" class="form-select">
+            <% STATUSES.forEach(function(s){ %><option value="<%= s %>" <%= s === request.status ? "selected" : "" %>><%= s %></option><% }) %>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="/requests" class="btn btn-link">Back to requests</a>
+    </form>
+  </main>
+  <%- include("./partials/footer.ejs") %>
 </body>
-
 </html>

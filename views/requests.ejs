@@ -1,58 +1,54 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>
-        Apartment Maintenance App
-    </title>
-    <%- include('./partials/css.ejs') %>
+  <title>Requests · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
 </head>
-
 <body>
-    <%- include("./partials/navBar.ejs") %>
-        <h1>
-            Maintenance Requests
-        </h1>
-        <div class="col-8">
-            <h2>Requests</h2>
-            <%- include("./partials/errMsg.ejs") %>
-                <div class="mb-1">
-                    <a href="/requests/create" class="btn-primary btn">Create Request</a>
-                </div>
-                <table class="table table-dark table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col">Request Title</th>
-                            <th scope="col">Request #</th>
-                            <th scope="col">User ID</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    </tbody>
-
-                    <ul>
-                        <% requests.forEach(function(request){ %>
-                            <tr>
-                                <th scope="row">
-                                    <%= request.request_title %>
-                                </th>
-                                <td>
-                                    <%= request.request_id %>
-                                </td>
-                                <td>
-                                    <%= request.user_id %>
-                                </td>
-                                <td>
-                                    <a type="button" href="/requests/<%= request.request_id %>/edit"
-                                        class="btn btn-primary btn-sm">Edit</a>
-                                    <a type="button" href="/requests/<%= request.request_id %>/delete"
-                                        class="btn btn-danger btn-sm">Delete</a>
-                                </td>
-                            </tr>
-                            <% })%>
-                    </ul>
-                </table>
-
-                <%- include("./partials/footer.ejs") %>
+  <%- include("./partials/navBar.ejs") %>
+  <% const priorityClass = { low: "secondary", medium: "warning", high: "danger" }; %>
+  <% const statusClass = { "Pending": "light", "In-Progress": "info", "Completed": "success" }; %>
+  <main class="container">
+    <div class="page-head">
+      <h1>Maintenance Requests</h1>
+      <a href="/requests/create" class="btn btn-primary">Create Request</a>
+    </div>
+    <%- include("./partials/errMsg.ejs") %>
+    <p class="text-muted small">Requests are stored in MongoDB; their titles are cached in Redis (<%= cached %> cached).</p>
+    <div class="table-responsive card-table">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Request #</th>
+            <th scope="col">Request Title</th>
+            <th scope="col">Tenant</th>
+            <th scope="col">Unit #</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col">Contractor</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% requests.forEach(function(request){ %>
+          <tr>
+            <th scope="row"><%= request.request_id %></th>
+            <td><%= request.request_title %></td>
+            <td><%= request.name %></td>
+            <td><%= request.apt_number %></td>
+            <td><span class="badge text-bg-<%= priorityClass[request.priority] || 'secondary' %>"><%= request.priority || "-" %></span></td>
+            <td><span class="badge text-bg-<%= statusClass[request.status] || 'light' %>"><%= request.status || "-" %></span></td>
+            <td><%= request.contractor || "-" %></td>
+            <td class="text-end text-nowrap">
+              <a href="/requests/<%= request.request_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
+              <a href="/requests/<%= request.request_id %>/delete" class="btn btn-outline-danger btn-sm">Delete</a>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <%- include("./partials/footer.ejs") %>
 </body>
-
 </html>

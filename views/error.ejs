@@ -1,3 +1,16 @@
-<h1><%= message %></h1>
-<h2><%= error.status %></h2>
-<pre><%= error.stack %></pre>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Error · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
+</head>
+<body>
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container narrow">
+    <h1><%= message %></h1>
+    <h2 class="h5 text-muted"><%= error.status %></h2>
+    <% if (error.stack) { %><pre class="small"><%= error.stack %></pre><% } %>
+    <a href="/" class="btn btn-primary">Back to tenants</a>
+  </main>
+</body>
+</html>

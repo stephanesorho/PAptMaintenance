@@ -1,8 +1,42 @@
 body {
-  padding: 50px;
-  font: 14px "Lucida Grande", Helvetica, Arial, sans-serif;
+  background: #f4f5f7;
+  font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #23272b;
 }
 
-a {
-  color: #00B7FF;
+.app-nav { background: #1f3a5f; }
+.app-nav .navbar-brand { font-weight: 600; letter-spacing: 0.01em; }
+
+main.container { padding-top: 2rem; padding-bottom: 2rem; }
+main.narrow { max-width: 640px; }
+
+h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
 }
+
+.card-table,
+.card-form {
+  background: #fff;
+  border: 1px solid #e2e5e9;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.card-table thead th {
+  background: #f8f9fb;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5b6470;
+}
+.card-form { padding: 1.5rem; margin-top: 1.25rem; }
+
+.badge { font-weight: 500; text-transform: capitalize; }
+
+.app-footer { color: #8a929c; font-size: 0.85rem; padding: 1rem 0 2rem; }

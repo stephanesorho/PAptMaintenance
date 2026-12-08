@@ -1,45 +1,37 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>
-        Request Create
-    </title>
-    <%- include('./partials/css.ejs') %>
+  <title>Create Request · Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
 </head>
-
 <body>
-    <%- include("./partials/navBar.ejs") %>
-        <h1>
-            Create Request
-        </h1>
-        <div class="container">
-            <%- include("./partials/errMsg.ejs") %>
-                <form action="/requests/create" method="POST">
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Request Title
-                            <input type="text" name="title" class="form-control">
-                        </label>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Request #
-                            <input type="text" name="request_id" class="form-control">
-                        </label>
-                    </div>
-                    <div>
-                        <label class="form-label">
-                            User ID
-                            <input type="text" name="user_id" class="form-control">
-                        </label>
-                    </div>
-        </div>
-        <div>
-            <button type="submit" class="btn btn-primary">Create</button>
-        </div>
-        </form>
-        </div>
-        <%- include("./partials/footer.ejs") %>
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container narrow">
+    <h1>Create Request</h1>
+    <%- include("./partials/errMsg.ejs") %>
+    <form action="/requests/create" method="POST" class="card-form">
+      <div class="mb-3">
+        <label class="form-label" for="user_id">Tenant</label>
+        <select id="user_id" name="user_id" class="form-select" required>
+          <% users.forEach(function(user){ %>
+          <option value="<%= user.user_id %>"><%= user.user_id %> · <%= user.name %> (unit <%= user.apt_number %>)</option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="title">Request Title</label>
+        <input id="title" type="text" name="title" class="form-control" required maxlength="80">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="priority">Priority</label>
+        <select id="priority" name="priority" class="form-select">
+          <% PRIORITIES.forEach(function(p){ %><option value="<%= p %>"><%= p %></option><% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Create</button>
+      <a href="/requests" class="btn btn-link">Cancel</a>
+    </form>
+  </main>
+  <%- include("./partials/footer.ejs") %>
 </body>
-
 </html>

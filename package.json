@@ -1,28 +1,28 @@
 {
-  "name": "nodeexpresssqliteejs-p1aptmaintenance",
-  "version": "0.0.0",
+  "name": "apartment-maintenance",
+  "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "start": "node ./node_modules/nodemon/bin/nodemon.js ./bin/www"
+    "start": "node ./bin/www",
+    "dev": "nodemon ./bin/www"
   },
   "dependencies": {
-    "bootstrap": "^5.3.2",
-    "cookie-parser": "~1.4.4",
+    "cookie-parser": "~1.4.7",
     "debug": "~2.6.9",
-    "ejs": "~2.6.1",
-    "eslint-config-prettier": "^9.0.0",
-    "express": "~4.16.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
     "http-errors": "~1.6.3",
-    "mongodb": "^6.3.0",
-    "morgan": "~1.9.1",
-    "prettier": "^3.0.3",
-    "react-bootstrap": "^2.9.1",
-    "redis": "^4.6.11",
-    "sqlite": "^5.0.1",
-    "sqlite3": "^5.1.6"
+    "mongodb": "^6.12.0",
+    "morgan": "~1.10.0",
+    "redis": "^4.7.0"
   },
   "devDependencies": {
-    "eslint": "^8.52.0",
-    "nodemon": "^3.0.1"
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "nodemon": "^3.1.9",
+    "prettier": "^3.4.2"
   }
 }

@@ -1,301 +1,283 @@
+const fs = require("fs");
+const path = require("path");
 const { MongoClient } = require("mongodb");
 const { createClient } = require("redis");
 
-const url = "mongodb://localhost:27017";
-
-const DB_NAME = "aptMaintenance";
+const MONGO_URL = process.env.MONGO_URL || "mongodb://localhost:27017";
+const REDIS_URL = process.env.REDIS_URL || "";
+const DB_NAME = process.env.DB_NAME || "aptMaintenance";
 const COLLECTION_NAME = "tenants";
+const REDIS_KEY = "request"; // hash: "request:<request_id>" -> title
 
-async function getUsers() {
-  const client = new MongoClient(url);
+// One MongoDB client shared by every query
+const mongoClient = new MongoClient(MONGO_URL);
+let tenantsPromise;
 
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  try {
-    const res = await users
-      .find({}, { user_id: 1, name: 1, apt_number: 1, email: 1 })
-      .sort({ user_id: 1 })
-      .limit(50)
-      .toArray();
-
-    console.log("dbConnector got users", res);
-    return res;
-  } finally {
-    await client.close();
+function tenants() {
+  if (!tenantsPromise) {
+    tenantsPromise = mongoClient
+      .connect()
+      .then((client) => client.db(DB_NAME).collection(COLLECTION_NAME))
+      .catch((err) => {
+        tenantsPromise = null;
+        throw err;
+      });
   }
+  return tenantsPromise;
+}
+
+// Redis keeps the request titles in a hash.
+// Without REDIS_URL (local development) a Map with the same calls is used instead.
+let redisPromise;
+
+function memoryHash() {
+  const store = new Map();
+  return {
+    kind: "memory",
+    async hSet(key, values) {
+      if (!store.has(key)) store.set(key, new Map());
+      for (const [field, value] of Object.entries(values)) store.get(key).set(field, String(value));
+    },
+    async hGetAll(key) {
+      return Object.fromEntries(store.get(key) || []);
+    },
+    async hDel(key, field) {
+      if (store.has(key)) store.get(key).delete(field);
+    },
+    async del(key) {
+      store.delete(key);
+    },
+  };
+}
+
+function redis() {
+  if (!redisPromise) {
+    if (!REDIS_URL) {
+      redisPromise = Promise.resolve(memoryHash());
+    } else {
+      const client = createClient({ url: REDIS_URL });
+      client.on("error", (err) => console.log("Redis Client connection error " + err));
+      redisPromise = client
+        .connect()
+        .then(() => Object.assign(client, { kind: "redis" }))
+        .catch((err) => {
+          redisPromise = null;
+          throw err;
+        });
+    }
+  }
+  return redisPromise;
+}
+
+const requestKey = (request_id) => "request:" + request_id;
+
+// Load the sample tenants (aptMaintenance.json) the first time the app runs
+async function seedIfEmpty() {
+  const users = await tenants();
+  if ((await users.estimatedDocumentCount()) > 0) return 0;
+  const file = path.join(__dirname, "..", "aptMaintenance.json");
+  const docs = fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line))
+    .sort((a, b) => a.user_id - b.user_id);
+  // The sample file repeats some request numbers: give each request its own number
+  let next = 1;
+  for (const doc of docs) if (doc.request) doc.request.request_id = next++;
+  await users.insertMany(docs);
+  await users.createIndex({ user_id: 1 }, { unique: true });
+  await users.createIndex(
+    { "request.request_id": 1 },
+    { unique: true, partialFilterExpression: { "request.request_id": { $exists: true } } }
+  );
+  return docs.length;
+}
+
+async function nextId(field) {
+  const users = await tenants();
+  const [last] = await users
+    .find({ [field]: { $exists: true } })
+    .sort({ [field]: -1 })
+    .limit(1)
+    .toArray();
+  const value = field.split(".").reduce((obj, key) => (obj ? obj[key] : undefined), last);
+  return (value || 0) + 1;
+}
+
+// *********** USERS *********** //
+async function getUsers() {
+  const users = await tenants();
+  return users
+    .find({}, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1 } })
+    .sort({ user_id: 1 })
+    .limit(500)
+    .toArray();
 }
 
 async function getUserById(user_id) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  try {
-    const res = await users
-      .find(
-        { user_id: parseInt(user_id) },
-        { user_id: 1, name: 1, apt_number: 1 }
-      )
-      .limit(1)
-      .toArray();
-
-    console.log(res);
-
-    return res;
-  } finally {
-    await client.close();
-  }
+  const users = await tenants();
+  return users
+    .find({ user_id: parseInt(user_id) }, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1 } })
+    .limit(1)
+    .toArray();
 }
 
 async function updateUser(user_id, newUser) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  try {
-    const res = await users.updateOne(
-      { user_id: parseInt(user_id) },
-      {
-        $set: {
-          name: newUser.name,
-          apt_number: newUser.apt_number,
-          email: newUser.email,
-        },
-      }
-    );
-
-    return res;
-  } finally {
-    await client.close();
-  }
+  const users = await tenants();
+  return users.updateOne(
+    { user_id: parseInt(user_id) },
+    {
+      $set: {
+        name: newUser.name,
+        apt_number: parseInt(newUser.apt_number),
+        email: newUser.email,
+      },
+    }
+  );
 }
 
 async function deleteUser(user_id) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  try {
-    const res = await users.deleteOne({ user_id: parseInt(user_id) });
-
-    return res;
-  } finally {
-    await client.close();
-  }
+  const users = await tenants();
+  const [user] = await users.find({ user_id: parseInt(user_id) }).limit(1).toArray();
+  const res = await users.deleteOne({ user_id: parseInt(user_id) });
+  // Remove the tenant's request title from the Redis hash too
+  if (user && user.request) await (await redis()).hDel(REDIS_KEY, requestKey(user.request.request_id));
+  return res;
 }
 
 async function createUser(newUser) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  const lastId = await users.countDocuments({});
-
-  try {
-    const res = await users.insertOne({
-      user_id: lastId + 1,
-      name: newUser.name,
-      apt_number: newUser.apt_number,
-      email: newUser.email,
-    });
-
-    return res;
-  } finally {
-    await client.close();
-  }
+  const users = await tenants();
+  const user_id = await nextId("user_id");
+  return users.insertOne({
+    user_id,
+    name: newUser.name,
+    apt_number: parseInt(newUser.apt_number),
+    email: newUser.email,
+  });
 }
 
 // *********** REQUESTS *********** //
+// A request lives inside its tenant's document, next to its maintenance and contractor details.
 async function getRequests() {
-  const client = new MongoClient(url);
+  const users = await tenants();
+  const res = await users
+    .find({ request: { $exists: true } })
+    .project({
+      request_title: "$request.title",
+      request_id: "$request.request_id",
+      priority: "$maintenance.priority",
+      status: "$maintenance.status",
+      contractor: "$contractor.name",
+      user_id: 1,
+      name: 1,
+      apt_number: 1,
+    })
+    .sort({ "request.request_id": 1 })
+    .limit(500)
+    .toArray();
 
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  //Connect to redis client
-  let redisClient = await createClient()
-    .on("error", (err) => console.log("Redis Client connection error " + err))
-    .connect();
-  console.log("Connected to Redis Client");
-
-  await redisClient.del("requests");
-
-  try {
-    console.log("get request from backend");
-    const res = await users
-      .find({})
-      .project({
-        request_title: "$request.title",
-        request_id: "$request.request_id",
-        user_id: 1,
-      })
-      .limit(20)
-      .toArray();
-
-    //add requests to redis
-    for (let i = 0; i < res.length; i++) {
-      const reqId = "request:" + res[i].request_id;
-      const title = res[i].request_title;
-      await redisClient.hSet("request", {
-        [reqId]: title,
-      });
-    }
-
-    return res;
-  } catch (err) {
-    console.log("error", err);
-  } finally {
-    await client.close();
-    //Disconnect from redis
-    await redisClient.disconnect();
+  // Refresh the Redis hash with the request titles
+  const cache = await redis();
+  await cache.del(REDIS_KEY);
+  if (res.length) {
+    await cache.hSet(
+      REDIS_KEY,
+      Object.fromEntries(res.map((r) => [requestKey(r.request_id), r.request_title]))
+    );
   }
+  return res;
+}
+
+async function getCachedTitles() {
+  return (await redis()).hGetAll(REDIS_KEY);
 }
 
 async function getRequestById(request_id) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  //Connect to redis client
-  let redisClient = await createClient()
-    .on("error", (err) => console.log("Redis Client connection error " + err))
-    .connect();
-  console.log("Connected to Redis Client");
-
-  try {
-    const res = await users
-      .find(
-        { "request.request_id": parseInt(request_id) },
-        { "request.title": 1, "request.request_id": 1, user_id: 1 }
-      )
-      .limit(1)
-      .toArray();
-
-    console.log(res);
-
-    const redisId = await redisClient.get("request:" + request_id);
-    console.log(redisId);
-
-    return res;
-  } finally {
-    await client.close();
-  }
+  const users = await tenants();
+  return users
+    .find({ "request.request_id": parseInt(request_id) })
+    .project({
+      request_title: "$request.title",
+      request_id: "$request.request_id",
+      priority: "$maintenance.priority",
+      status: "$maintenance.status",
+      user_id: 1,
+      name: 1,
+    })
+    .limit(1)
+    .toArray();
 }
 
 async function updateRequest(request_id, newRequest) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  //Connect to redis client
-  let redisClient = await createClient()
-    .on("error", (err) => console.log("Redis Client connection error " + err))
-    .connect();
-  console.log("Connected to Redis Client");
-
-  try {
-    const res = await users.updateOne(
-      { "request.request_id": parseInt(request_id) },
-      {
-        $set: {
-          "request.title": newRequest.title,
-          "request.request_id": newRequest.request_id,
-        },
-      }
-    );
-
-    const key = "request:" + request_id;
-
-    await redisClient.hSet("request", {
-      [key]: newRequest.request_title,
-    });
-
-    return res;
-  } finally {
-    await client.close();
-    //Disconnect from redis
-    await redisClient.disconnect();
-  }
+  const users = await tenants();
+  const res = await users.updateOne(
+    { "request.request_id": parseInt(request_id) },
+    {
+      $set: {
+        "request.title": newRequest.title,
+        "maintenance.priority": newRequest.priority,
+        "maintenance.status": newRequest.status,
+      },
+    }
+  );
+  await (await redis()).hSet(REDIS_KEY, { [requestKey(request_id)]: newRequest.title });
+  return res;
 }
 
 async function deleteRequest(request_id) {
-  const client = new MongoClient(url);
-
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
-
-  //Connect to redis client
-  let redisClient = await createClient()
-    .on("error", (err) => console.log("Redis Client connection error " + err))
-    .connect();
-  console.log("Connected to Redis Client");
-
-  try {
-    const res = await users.deleteOne({
-      "request.request_id": parseInt(request_id),
-    });
-
-    await redisClient.del("request", {
-      [key]: newRequest.request_title,
-    });
-
-    return res;
-  } finally {
-    await client.close();
-    //Disconnect from redis
-    await redisClient.disconnect();
-  }
+  const users = await tenants();
+  const res = await users.updateOne(
+    { "request.request_id": parseInt(request_id) },
+    { $unset: { request: "", maintenance: "", contractor: "" } }
+  );
+  await (await redis()).hDel(REDIS_KEY, requestKey(request_id));
+  return res;
 }
 
 async function createRequest(newRequest) {
-  const client = new MongoClient(url);
+  const users = await tenants();
+  const user_id = parseInt(newRequest.user_id);
+  const [user] = await users.find({ user_id }).limit(1).toArray();
+  if (!user) throw new Error("Tenant " + newRequest.user_id + " does not exist");
+  if (user.request) throw new Error("Tenant " + user_id + " already has an open request");
 
-  const myDB = client.db(DB_NAME);
-  const users = myDB.collection(COLLECTION_NAME);
+  const request_id = await nextId("request.request_id");
+  const res = await users.updateOne(
+    { user_id },
+    {
+      $set: {
+        request: { request_id, title: newRequest.title },
+        maintenance: {
+          priority: newRequest.priority || "low",
+          status: "Pending",
+          timestamp: new Date().toLocaleDateString("en-US"),
+        },
+      },
+    }
+  );
+  await (await redis()).hSet(REDIS_KEY, { [requestKey(request_id)]: newRequest.title });
+  return { ...res, request_id };
+}
 
-  //Connect to redis client
-  let redisClient = await createClient()
-    .on("error", (err) => console.log("Redis Client connection error " + err))
-    .connect();
-  console.log("Connected to Redis Client");
-
-  try {
-    const res = await users.insertOne({
-      "request.title": newRequest.title,
-      "request.request_id": newRequest.request_id,
-      user_id: newRequest.user_id,
-    });
-
-    const newKey = "request:" + newRequest.request_id;
-
-    await redisClient.hSet("request", {
-      [newKey]: newRequest.request_title,
-    });
-
-    return res;
-  } finally {
-    await client.close();
-    //Disconnect from redis
-    await redisClient.disconnect();
-  }
+async function status() {
+  const users = await tenants();
+  await users.estimatedDocumentCount();
+  return { mongo: "connected", redis: (await redis()).kind };
 }
 
 module.exports = {
+  seedIfEmpty,
   getUsers,
   getUserById,
   updateUser,
   deleteUser,
   createUser,
   getRequests,
+  getCachedTitles,
   getRequestById,
   updateRequest,
   deleteRequest,
   createRequest,
+  status,
 };
