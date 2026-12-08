@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Apartment Maintenance</title>
+  <%- include('./partials/css.ejs') %>
+</head>
+<body>
+  <%- include("./partials/navBar.ejs") %>
+  <main class="container home">
+    <h1>Apartment Maintenance</h1>
+    <p class="lead">Keep track of tenants and their maintenance requests.</p>
+    <div class="home-links">
+      <a href="/tenants" class="btn btn-outline-primary">Tenants</a>
+      <a href="/requests" class="btn btn-outline-primary">Requests</a>
+    </div>
+  </main>
+  <%- include("./partials/footer.ejs") %>
+</body>
+</html>

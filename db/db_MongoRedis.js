@@ -71,21 +71,48 @@ function redis() {
 
 const requestKey = (request_id) => "request:" + request_id;
 
-// Load the sample tenants (aptMaintenance.json) the first time the app runs
-async function seedIfEmpty() {
-  const users = await tenants();
-  if ((await users.estimatedDocumentCount()) > 0) return 0;
+// Sample data: the first 50 tenants of aptMaintenance.json, 10 of them with an open request
+const SAMPLE_TENANTS = 50;
+const SAMPLE_REQUESTS = 10;
+const SAMPLE_VERSION = 2; // bump to reload the sample data on the next start
+
+function sampleTenants() {
   const file = path.join(__dirname, "..", "aptMaintenance.json");
   const docs = fs
     .readFileSync(file, "utf8")
     .split("\n")
     .filter((line) => line.trim())
     .map((line) => JSON.parse(line))
-    .sort((a, b) => a.user_id - b.user_id);
-  // The sample file repeats some request numbers: give each request its own number
+    .sort((a, b) => a.user_id - b.user_id)
+    .slice(0, SAMPLE_TENANTS);
+  // Keep requests on 10 tenants spread across the list, numbered 1 to 10
+  const withRequest = docs.filter((doc) => doc.request);
+  const step = withRequest.length / SAMPLE_REQUESTS;
+  const keep = new Set(Array.from({ length: SAMPLE_REQUESTS }, (_, i) => withRequest[Math.floor(i * step)]));
   let next = 1;
-  for (const doc of docs) if (doc.request) doc.request.request_id = next++;
+  for (const doc of docs) {
+    if (keep.has(doc)) {
+      doc.request.request_id = next++;
+    } else {
+      delete doc.request;
+      delete doc.maintenance;
+      delete doc.contractor;
+    }
+  }
+  return docs;
+}
+
+// Load the sample data the first time the app runs, or when SAMPLE_VERSION changes
+async function seedIfEmpty() {
+  const users = await tenants();
+  const meta = mongoClient.db(DB_NAME).collection("meta");
+  const seeded = await meta.findOne({ _id: "sample" });
+  const empty = (await users.estimatedDocumentCount()) === 0;
+  if (!empty && seeded && seeded.version === SAMPLE_VERSION) return 0;
+  const docs = sampleTenants();
+  await users.deleteMany({});
   await users.insertMany(docs);
+  await meta.updateOne({ _id: "sample" }, { $set: { version: SAMPLE_VERSION } }, { upsert: true });
   await users.createIndex({ user_id: 1 }, { unique: true });
   await users.createIndex(
     { "request.request_id": 1 },

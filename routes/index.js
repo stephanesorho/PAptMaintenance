@@ -19,14 +19,19 @@ const {
 const PRIORITIES = ["low", "medium", "high"];
 const STATUSES = ["Pending", "In-Progress", "Completed"];
 
-/* GET home page: tenants */
-router.get("/", async function (req, res) {
+/* GET home page */
+router.get("/", function (req, res) {
+  res.render("home");
+});
+
+/* GET tenants page */
+router.get("/tenants", async function (req, res) {
   try {
     const users = await getUsers();
-    res.render("index", { users, err: req.query.msg || "", type: req.query.type || "success" });
+    res.render("tenants", { users, err: req.query.msg || "", type: req.query.type || "success" });
   } catch (exception) {
     console.log("Error reading tenants", exception);
-    res.render("index", { users: [], err: `Database error: ${exception.message}`, type: "danger" });
+    res.render("tenants", { users: [], err: `Database error: ${exception.message}`, type: "danger" });
   }
 });
 
@@ -37,11 +42,11 @@ router.get("/users/:user_id/edit", async function (req, res) {
     if (found.length === 1) {
       res.render("users_edit", { user: found[0], err: null, type: "success" });
     } else {
-      res.redirect("/?type=danger&msg=" + encodeURIComponent("Tenant " + req.params.user_id + " not found"));
+      res.redirect("/tenants?type=danger&msg=" + encodeURIComponent("Tenant " + req.params.user_id + " not found"));
     }
   } catch (exception) {
     console.log("Error reading tenant", exception);
-    res.redirect("/?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect("/tenants?type=danger&msg=" + encodeURIComponent(exception.message));
   }
 });
 
@@ -53,7 +58,7 @@ router.post("/users/:user_id/edit", async function (req, res) {
     res.render("users_edit", { user: found[0], err: "Tenant updated", type: "success" });
   } catch (exception) {
     console.log("Error updating tenant", exception);
-    res.redirect("/?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect("/tenants?type=danger&msg=" + encodeURIComponent(exception.message));
   }
 });
 
@@ -63,11 +68,11 @@ router.get("/users/:user_id/delete", async function (req, res) {
     const result = await deleteUser(req.params.user_id);
     const ok = result.deletedCount === 1;
     res.redirect(
-      "/?type=" + (ok ? "success" : "danger") + "&msg=" + encodeURIComponent(ok ? "Tenant deleted" : "Tenant not found")
+      "/tenants?type=" + (ok ? "success" : "danger") + "&msg=" + encodeURIComponent(ok ? "Tenant deleted" : "Tenant not found")
     );
   } catch (exception) {
     console.log("Error deleting tenant", exception);
-    res.redirect("/?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect("/tenants?type=danger&msg=" + encodeURIComponent(exception.message));
   }
 });
 
@@ -80,7 +85,7 @@ router.get("/users/create", function (req, res) {
 router.post("/users/create", async function (req, res) {
   try {
     await createUser(req.body);
-    res.redirect("/?type=success&msg=" + encodeURIComponent("Tenant created"));
+    res.redirect("/tenants?type=success&msg=" + encodeURIComponent("Tenant created"));
   } catch (exception) {
     console.log("Error creating tenant", exception);
     res.render("users_create", { err: "Error creating tenant: " + exception.message, type: "danger" });
