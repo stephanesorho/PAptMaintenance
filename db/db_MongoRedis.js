@@ -76,6 +76,13 @@ const SAMPLE_TENANTS = 50;
 const SAMPLE_REQUESTS = 10;
 const SAMPLE_VERSION = 2; // bump to reload the sample data on the next start
 
+// Made-up US numbers: 555-0100 to 555-0199 are set aside for fiction, so they never reach a real person
+const AREA_CODES = ["212", "312", "415", "617", "206", "303", "512", "404", "702", "919"];
+function fakePhone(user_id) {
+  const area = AREA_CODES[user_id % AREA_CODES.length];
+  return `(${area}) 555-01${String(user_id % 100).padStart(2, "0")}`;
+}
+
 function sampleTenants() {
   const file = path.join(__dirname, "..", "aptMaintenance.json");
   const docs = fs
@@ -99,6 +106,7 @@ function sampleTenants() {
       delete doc.contractor;
     }
   }
+  for (const doc of docs) doc.phone = doc.phone || fakePhone(doc.user_id);
   return docs;
 }
 
@@ -108,7 +116,16 @@ async function seedIfEmpty() {
   const meta = mongoClient.db(DB_NAME).collection("meta");
   const seeded = await meta.findOne({ _id: "sample" });
   const empty = (await users.estimatedDocumentCount()) === 0;
-  if (!empty && seeded && seeded.version === SAMPLE_VERSION) return 0;
+  if (!empty && seeded && seeded.version === SAMPLE_VERSION) {
+    // Give tenants saved before the phone field existed a made-up number
+    const missing = await users.find({ phone: { $exists: false } }).project({ user_id: 1 }).toArray();
+    if (missing.length) {
+      await users.bulkWrite(
+        missing.map((u) => ({ updateOne: { filter: { _id: u._id }, update: { $set: { phone: fakePhone(u.user_id) } } } }))
+      );
+    }
+    return 0;
+  }
   const docs = sampleTenants();
   await users.deleteMany({});
   await users.insertMany(docs);
@@ -136,7 +153,7 @@ async function nextId(field) {
 async function getUsers() {
   const users = await tenants();
   return users
-    .find({}, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1 } })
+    .find({}, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1, phone: 1 } })
     .sort({ user_id: 1 })
     .limit(500)
     .toArray();
@@ -156,7 +173,7 @@ async function getStats() {
 async function getUserById(user_id) {
   const users = await tenants();
   return users
-    .find({ user_id: parseInt(user_id) }, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1 } })
+    .find({ user_id: parseInt(user_id) }, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1, phone: 1 } })
     .limit(1)
     .toArray();
 }
@@ -170,6 +187,7 @@ async function updateUser(user_id, newUser) {
         name: newUser.name,
         apt_number: parseInt(newUser.apt_number),
         email: newUser.email,
+        phone: (newUser.phone || "").trim(),
       },
     }
   );
@@ -192,6 +210,7 @@ async function createUser(newUser) {
     name: newUser.name,
     apt_number: parseInt(newUser.apt_number),
     email: newUser.email,
+    phone: (newUser.phone || "").trim(),
   });
 }
 

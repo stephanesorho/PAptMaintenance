@@ -19,6 +19,7 @@
             <th scope="col">ID</th>
             <th scope="col">Tenant Name</th>
             <th scope="col">Unit #</th>
+            <th scope="col">Phone</th>
             <th scope="col">Email</th>
             <th scope="col" class="text-end">Actions</th>
           </tr>
@@ -29,6 +30,7 @@
             <th scope="row"><%= user.user_id %></th>
             <td><%= user.name %></td>
             <td><%= user.apt_number %></td>
+            <td class="text-nowrap"><%= user.phone || "" %></td>
             <td><%= user.email %></td>
             <td class="text-end text-nowrap">
               <a href="/users/<%= user.user_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>

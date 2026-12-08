@@ -18,6 +18,10 @@
         <label class="form-label" for="apt_number">Unit Number</label>
         <input id="apt_number" type="number" name="apt_number" class="form-control" required min="1">
       </div>
+      <div class="mb-3">
+        <label class="form-label" for="phone">Phone Number</label>
+        <input id="phone" type="tel" name="phone" class="form-control" required maxlength="20" pattern="[0-9\(\)\+\-\. ]{7,20}" placeholder="(212) 555-0123">
+      </div>
       <div class="mb-4">
         <label class="form-label" for="email">Email</label>
         <input id="email" type="email" name="email" class="form-control" required>
