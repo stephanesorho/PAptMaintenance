@@ -142,6 +142,17 @@ async function getUsers() {
     .toArray();
 }
 
+async function getStats() {
+  const users = await tenants();
+  const open = { request: { $exists: true }, "maintenance.status": { $ne: "Completed" } };
+  const [tenantCount, openRequests, highPriority] = await Promise.all([
+    users.countDocuments({}),
+    users.countDocuments(open),
+    users.countDocuments({ ...open, "maintenance.priority": "high" }),
+  ]);
+  return { tenants: tenantCount, openRequests, highPriority };
+}
+
 async function getUserById(user_id) {
   const users = await tenants();
   return users
@@ -296,6 +307,7 @@ async function status() {
 module.exports = {
   seedIfEmpty,
   getUsers,
+  getStats,
   getUserById,
   updateUser,
   deleteUser,

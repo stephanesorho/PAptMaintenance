@@ -8,7 +8,23 @@
   <%- include("./partials/navBar.ejs") %>
   <main class="container home">
     <h1>Apartment Maintenance</h1>
-    <p class="lead">Keep track of tenants and their maintenance requests.</p>
+    <p class="lead">Keeps track of repairs in an apartment building: who asked, how urgent it is, and whether it’s done.</p>
+    <% if (stats) { %>
+    <div class="home-stats">
+      <a href="/tenants" class="stat">
+        <span class="stat-label">Tenants</span>
+        <span class="stat-value"><%= stats.tenants %></span>
+      </a>
+      <a href="/requests" class="stat">
+        <span class="stat-label">Open requests</span>
+        <span class="stat-value"><%= stats.openRequests %></span>
+      </a>
+      <a href="/requests" class="stat stat-high">
+        <span class="stat-label">High priority</span>
+        <span class="stat-value"><%= stats.highPriority %></span>
+      </a>
+    </div>
+    <% } %>
     <div class="home-links">
       <a href="/tenants" class="btn btn-outline-primary">Tenants</a>
       <a href="/requests" class="btn btn-outline-primary">Requests</a>

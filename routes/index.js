@@ -3,6 +3,7 @@ let router = express.Router();
 
 const {
   getUsers,
+  getStats,
   getUserById,
   updateUser,
   deleteUser,
@@ -20,8 +21,14 @@ const PRIORITIES = ["low", "medium", "high"];
 const STATUSES = ["Pending", "In-Progress", "Completed"];
 
 /* GET home page */
-router.get("/", function (req, res) {
-  res.render("home");
+router.get("/", async function (req, res) {
+  let stats = null;
+  try {
+    stats = await getStats();
+  } catch (exception) {
+    console.log("Error reading stats", exception);
+  }
+  res.render("home", { stats });
 });
 
 /* GET tenants page */
