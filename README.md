@@ -23,7 +23,7 @@ Keeps track of repairs in an apartment building: who asked, how urgent it is, an
 | --- | --- |
 | ![Tenants list](docs/screenshots/tenants.png) | ![Requests list](docs/screenshots/requests.png) |
 
-| Create a request | Edit a request | On a phone |
+| Create a request | Edit a request and see its history | On a phone |
 | --- | --- | --- |
 | ![Create request form](docs/screenshots/create-request.png) | ![Edit request form](docs/screenshots/edit-request.png) | ![Requests on a phone](docs/screenshots/requests-mobile.png) |
 
