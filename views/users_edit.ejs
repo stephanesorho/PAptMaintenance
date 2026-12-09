@@ -9,7 +9,7 @@
   <main class="container narrow">
     <h1>Edit tenant <%= user?.user_id %></h1>
     <%- include("./partials/errMsg.ejs") %>
-    <form action="/users/<%= user?.user_id %>/edit" method="POST" class="card-form">
+    <form action="/users/<%= user?.user_id %>/edit<%= back ? "?" + back : "" %>" method="POST" class="card-form">
       <div class="mb-3">
         <label class="form-label" for="name">Tenant Name</label>
         <input id="name" type="text" value="<%= user.name %>" name="name" class="form-control" required maxlength="60">
@@ -27,7 +27,7 @@
         <input id="email" type="email" value="<%= user.email %>" name="email" class="form-control" required>
       </div>
       <button type="submit" class="btn btn-primary">Save</button>
-      <a href="/tenants" class="btn btn-link">Back to tenants</a>
+      <a href="/tenants<%= back ? "?" + back : "" %>" class="btn btn-link">Back to tenants</a>
     </form>
   </main>
   <%- include("./partials/footer.ejs") %>

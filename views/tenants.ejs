@@ -16,19 +16,18 @@
     <div id="undo-bar" class="alert alert-success undo-alert" role="status" aria-live="polite">
       <span id="undo-text">Tenant <strong><%= undo.name %></strong> deleted.</span>
       <form method="post" action="/users/<%= undo.user_id %>/restore" id="undo-form">
+        <input type="hidden" name="page" value="<%= page %>"><input type="hidden" name="q" value="<%= q %>">
         <button type="submit" class="btn btn-success btn-sm">Undo (<span id="undo-left"><%= undo.seconds %></span>)</button>
       </form>
       <i class="undo-timer" style="animation-duration: <%= undo.seconds %>s" aria-hidden="true"></i>
     </div>
     <% } %>
-    <div class="table-search">
+    <form class="table-search" method="get" action="/tenants" role="search">
       <label class="form-label" for="tenant-search">Search tenants</label>
-      <input id="tenant-search" type="search" class="form-control" list="tenant-names" autocomplete="off"
-             placeholder="Name or unit number">
-      <datalist id="tenant-names">
-        <% users.forEach(function(user){ %><option value="<%= user.name %>"></option><% }) %>
-      </datalist>
-    </div>
+      <input id="tenant-search" name="q" type="search" class="form-control" autocomplete="off"
+             placeholder="Name or unit number" value="<%= q %>">
+    </form>
+    <div id="tenant-list">
     <div class="table-responsive card-table">
       <table class="table table-hover align-middle mb-0 stack-table stack-md">
         <thead>
@@ -50,20 +49,43 @@
             <td data-label="Phone" class="text-nowrap"><%= user.phone || "" %></td>
             <td data-label="Email" class="cell-wide cell-email"><%= user.email %></td>
             <td class="text-end text-nowrap cell-actions">
-              <a href="/users/<%= user.user_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
+              <a href="/users/<%= user.user_id %>/edit<%= back ? "?" + back : "" %>" class="btn btn-outline-primary btn-sm">Edit</a>
               <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirm-delete"
                       data-id="<%= user.user_id %>" data-name="<%= user.name %>">Delete</button>
             </td>
           </tr>
           <% }) %>
-          <tr id="no-match" class="no-match" hidden><td colspan="6" class="text-center text-muted py-4">No tenant matches your search.</td></tr>
+          <% if (!users.length) { %>
+          <tr class="no-match"><td colspan="6" class="text-center text-muted py-4"><%= q ? "No tenant matches your search." : "No tenants yet." %></td></tr>
+          <% } %>
         </tbody>
       </table>
+    </div>
+    <% if (total) { %>
+    <nav class="list-pager" aria-label="Tenant pages">
+      <p class="pager-count">Showing <%= (page - 1) * perPage + 1 %>–<%= (page - 1) * perPage + users.length %> of <%= total %></p>
+      <% if (pages > 1) {
+           // Page numbers: first, last, and the ones around the current page
+           var shown = [], last = 0;
+           for (var n = 1; n <= pages; n++) {
+             if (n === 1 || n === pages || Math.abs(n - page) <= 1) { if (n - last > 1) shown.push(0); shown.push(n); last = n; }
+           } %>
+      <ul class="pagination mb-0">
+        <li class="page-item<%= page === 1 ? " disabled" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: page - 1, q: q }) %>" aria-label="Previous page">&lsaquo; Prev</a></li>
+        <% shown.forEach(function (n) { if (!n) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } else { %>
+        <li class="page-item<%= n === page ? " active" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: n, q: q }) %>"<%- n === page ? ' aria-current="page"' : "" %>><%= n %></a></li>
+        <% } }) %>
+        <li class="page-item<%= page === pages ? " disabled" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: page + 1, q: q }) %>" aria-label="Next page">Next &rsaquo;</a></li>
+      </ul>
+      <% } %>
+    </nav>
+    <% } %>
     </div>
   </main>
   <div class="modal fade" id="confirm-delete" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <form class="modal-content" method="post" id="confirm-form">
+        <input type="hidden" name="page" id="confirm-page"><input type="hidden" name="q" id="confirm-q">
         <div class="modal-header">
           <h2 class="modal-title fs-5" id="confirm-title">Delete this tenant?</h2>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -83,13 +105,19 @@
       var btn = e.relatedTarget;
       document.getElementById("confirm-form").action = "/users/" + btn.dataset.id + "/delete";
       document.getElementById("confirm-name").textContent = btn.dataset.name;
+      // Come back to the same page and search after the delete
+      var here = new URLSearchParams(location.search);
+      document.getElementById("confirm-page").value = here.get("page") || "";
+      document.getElementById("confirm-q").value = here.get("q") || "";
     });
 
     // Undo countdown after a delete
     (function () {
       var left = document.getElementById("undo-left");
       if (!left) return;
-      history.replaceState(null, "", "/tenants");
+      var here = new URLSearchParams(location.search);
+      ["deleted", "msg", "type"].forEach(function (k) { here.delete(k); });
+      history.replaceState(null, "", "/tenants" + (here.toString() ? "?" + here : ""));
       var n = parseInt(left.textContent, 10);
       var t = setInterval(function () {
         n -= 1;
@@ -101,21 +129,25 @@
       }, 1000);
     })();
 
-    // Filter the list by name, or by unit number when only digits are typed
+    // Search all tenants as you type: the server sends back the matching page
     (function () {
       var box = document.getElementById("tenant-search");
-      var rows = Array.prototype.slice.call(document.querySelectorAll("tbody tr[data-unit]"));
-      var empty = document.getElementById("no-match");
+      var timer, last = box.value.trim();
       box.addEventListener("input", function () {
-        var q = box.value.trim().toLowerCase();
-        var byUnit = /^\d+$/.test(q);
-        var shown = 0;
-        rows.forEach(function (row) {
-          var ok = !q || (byUnit ? row.dataset.unit.indexOf(q) === 0 : row.dataset.name.indexOf(q) !== -1);
-          row.hidden = !ok;
-          if (ok) shown++;
-        });
-        empty.hidden = shown > 0;
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var q = box.value.trim();
+          if (q === last) return;
+          last = q;
+          var url = "/tenants" + (q ? "?q=" + encodeURIComponent(q) : "");
+          fetch(url).then(function (r) { return r.text(); }).then(function (html) {
+            if (box.value.trim() !== q) return; // a newer search is on its way
+            var next = new DOMParser().parseFromString(html, "text/html").getElementById("tenant-list");
+            if (!next) return;
+            document.getElementById("tenant-list").replaceWith(next);
+            history.replaceState(null, "", url);
+          });
+        }, 250);
       });
     })();
   </script>

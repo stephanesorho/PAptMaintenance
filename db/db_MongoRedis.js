@@ -159,6 +159,35 @@ async function getUsers() {
     .toArray();
 }
 
+// The tenants list is shown 10 at a time
+const PER_PAGE = 10;
+
+// Search by name (anywhere in it), or by unit number when only digits are typed
+function tenantFilter(q) {
+  if (!q) return {};
+  if (/^\d+$/.test(q)) {
+    return { $expr: { $regexMatch: { input: { $toString: "$apt_number" }, regex: "^" + q } } };
+  }
+  return { name: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } };
+}
+
+// One page of tenants, with what the page links need
+async function getUsersPage({ page = 1, q = "" } = {}) {
+  const users = await tenants();
+  q = String(q || "").trim().slice(0, 60);
+  const filter = tenantFilter(q);
+  const total = await users.countDocuments(filter);
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  page = Math.min(Math.max(1, parseInt(page, 10) || 1), pages);
+  const list = await users
+    .find(filter, { projection: { user_id: 1, name: 1, apt_number: 1, email: 1, phone: 1 } })
+    .sort({ user_id: 1 })
+    .skip((page - 1) * PER_PAGE)
+    .limit(PER_PAGE)
+    .toArray();
+  return { users: list, total, page, pages, perPage: PER_PAGE, q };
+}
+
 async function getStats() {
   const users = await tenants();
   const open = { request: { $exists: true }, "maintenance.status": { $ne: "Completed" } };
@@ -335,6 +364,7 @@ async function status() {
 module.exports = {
   seedIfEmpty,
   getUsers,
+  getUsersPage,
   getStats,
   getUserById,
   updateUser,

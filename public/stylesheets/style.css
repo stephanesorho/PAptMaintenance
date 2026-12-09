@@ -65,6 +65,13 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 /* Tenant search */
 .table-search { max-width: 22rem; margin-bottom: 1rem; }
 
+/* Tenant pages */
+.list-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+.pager-count { margin: 0; color: #6c757d; font-size: 0.9rem; }
+.list-pager .page-link { color: #1f3a5f; }
+.list-pager .active > .page-link { background: #1f3a5f; border-color: #1f3a5f; color: #fff; }
+@media (max-width: 36rem) { .list-pager { justify-content: center; } .pager-count { width: 100%; text-align: center; } }
+
 /* Home: two squares side by side, the stats on the left and the drawn building on the right */
 .home-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; max-width: 36rem; margin-bottom: 2rem; }
 .home .home-stats { display: grid; grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0; aspect-ratio: 1; }
@@ -135,5 +142,5 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 .undo-alert { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .undo-alert form { margin: 0; }
 .undo-timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: currentColor; opacity: .5; transform-origin: left; animation: undo-timer linear forwards; }
-@keyframes undo-timer { to { transform: scaleX(0); } }
+@keyframes undo-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .undo-timer { animation: none; } }
