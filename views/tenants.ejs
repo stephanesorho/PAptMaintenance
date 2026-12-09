@@ -12,6 +12,7 @@
       <a href="/users/create" class="btn btn-primary">Create Tenant</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
+    <% if (!manager) { %><p class="visitor-note">You’re looking around as a visitor. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in as the manager</a> to add, edit or delete.</p><% } %>
     <% if (typeof undo !== "undefined" && undo) { %>
     <div id="undo-bar" class="alert alert-success undo-alert" role="status" aria-live="polite">
       <span id="undo-text">Tenant <strong><%= undo.name %></strong> deleted.</span>
@@ -50,8 +51,10 @@
             <td data-label="Email" class="cell-wide cell-email"><%= user.email %></td>
             <td class="text-end text-nowrap cell-actions">
               <a href="/users/<%= user.user_id %>/edit<%= back ? "?" + back : "" %>" class="btn btn-outline-primary btn-sm">Edit</a>
+              <% if (manager) { %>
               <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirm-delete"
                       data-id="<%= user.user_id %>" data-name="<%= user.name %>">Delete</button>
+              <% } else { %><a href="/login?next=<%= encodeURIComponent(currentUrl) %>" class="btn btn-outline-danger btn-sm">Delete</a><% } %>
             </td>
           </tr>
           <% }) %>
@@ -61,25 +64,7 @@
         </tbody>
       </table>
     </div>
-    <% if (total) { %>
-    <nav class="list-pager" aria-label="Tenant pages">
-      <p class="pager-count">Showing <%= (page - 1) * perPage + 1 %>–<%= (page - 1) * perPage + users.length %> of <%= total %></p>
-      <% if (pages > 1) {
-           // Page numbers: first, last, and the ones around the current page
-           var shown = [], last = 0;
-           for (var n = 1; n <= pages; n++) {
-             if (n === 1 || n === pages || Math.abs(n - page) <= 1) { if (n - last > 1) shown.push(0); shown.push(n); last = n; }
-           } %>
-      <ul class="pagination mb-0">
-        <li class="page-item<%= page === 1 ? " disabled" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: page - 1, q: q }) %>" aria-label="Previous page">&lsaquo; Prev</a></li>
-        <% shown.forEach(function (n) { if (!n) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } else { %>
-        <li class="page-item<%= n === page ? " active" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: n, q: q }) %>"<%- n === page ? ' aria-current="page"' : "" %>><%= n %></a></li>
-        <% } }) %>
-        <li class="page-item<%= page === pages ? " disabled" : "" %>"><a class="page-link" href="<%= tenantsUrl({ page: page + 1, q: q }) %>" aria-label="Next page">Next &rsaquo;</a></li>
-      </ul>
-      <% } %>
-    </nav>
-    <% } %>
+    <%- include("./partials/pager.ejs", { count: users.length, label: "Tenant", pageUrl: function (n) { return tenantsUrl({ page: n, q: q }); } }) %>
     </div>
   </main>
   <div class="modal fade" id="confirm-delete" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">

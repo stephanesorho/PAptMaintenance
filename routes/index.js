@@ -11,6 +11,7 @@ const {
   restoreUser,
   createUser,
   getRequests,
+  getRequestsPage,
   getCachedTitles,
   getRequestById,
   updateRequest,
@@ -34,6 +35,23 @@ function listQuery(src = {}) {
   const q = String(src.q || "").trim().slice(0, 60);
   if (q) p.set("q", q);
   return p.toString();
+}
+// The requests list filters, sort and page, kept the same way
+const SORTS = ["number", "newest", "priority", "status"];
+function requestsQuery(src = {}) {
+  const p = new URLSearchParams();
+  if (STATUSES.includes(src.status)) p.set("status", src.status);
+  if (PRIORITIES.includes(src.priority)) p.set("priority", src.priority);
+  if (SORTS.includes(src.sort) && src.sort !== "number") p.set("sort", src.sort);
+  const page = parseInt(src.page, 10);
+  if (page > 1) p.set("page", page);
+  return p.toString();
+}
+function requestsUrl(src, extra = {}) {
+  const p = new URLSearchParams(requestsQuery(src));
+  for (const [k, v] of Object.entries(extra)) p.set(k, v);
+  const qs = p.toString();
+  return "/requests" + (qs ? "?" + qs : "");
 }
 function tenantsUrl(src, extra = {}) {
   const p = new URLSearchParams(listQuery(src));
@@ -157,12 +175,18 @@ router.post("/users/create", async function (req, res) {
 /* GET requests page. */
 router.get("/requests", async function (req, res) {
   try {
-    const requests = await getRequests();
+    await getRequests(); // refreshes the Redis cache of request titles
     const cached = Object.keys(await getCachedTitles()).length;
-    res.render("requests", { requests, cached, err: req.query.msg || null, type: req.query.type || "success" });
+    const filters = new URLSearchParams(requestsQuery(req.query));
+    filters.delete("page");
+    const f = { status: filters.get("status") || "", priority: filters.get("priority") || "", sort: filters.get("sort") || "number" };
+    const list = await getRequestsPage({ ...f, page: req.query.page });
+    res.render("requests", { ...list, f, PRIORITIES, STATUSES, back: requestsQuery({ ...f, page: list.page }), requestsUrl,
+      cached, err: req.query.msg || null, type: req.query.type || "success" });
   } catch (exception) {
     console.log("Error reading requests", exception);
-    res.render("requests", { requests: [], cached: 0, err: `Database error: ${exception.message}`, type: "danger" });
+    res.render("requests", { requests: [], total: 0, page: 1, pages: 1, perPage: 10, f: { status: "", priority: "", sort: "number" },
+      PRIORITIES, STATUSES, back: "", requestsUrl, cached: 0, err: `Database error: ${exception.message}`, type: "danger" });
   }
 });
 
@@ -171,13 +195,13 @@ router.get("/requests/:request_id/edit", async function (req, res) {
   try {
     const found = await getRequestById(req.params.request_id);
     if (found.length === 1) {
-      res.render("requests_edit", { request: found[0], PRIORITIES, STATUSES, err: null, type: "success" });
+      res.render("requests_edit", { request: found[0], PRIORITIES, STATUSES, back: requestsQuery(req.query), err: null, type: "success" });
     } else {
-      res.redirect("/requests?type=danger&msg=" + encodeURIComponent("Request " + req.params.request_id + " not found"));
+      res.redirect(requestsUrl(req.query, { type: "danger", msg: "Request " + req.params.request_id + " not found" }));
     }
   } catch (exception) {
     console.log("Error reading request", exception);
-    res.redirect("/requests?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect(requestsUrl(req.query, { type: "danger", msg: exception.message }));
   }
 });
 
@@ -186,24 +210,22 @@ router.post("/requests/:request_id/edit", async function (req, res) {
   try {
     await updateRequest(req.params.request_id, req.body);
     const found = await getRequestById(req.params.request_id);
-    res.render("requests_edit", { request: found[0], PRIORITIES, STATUSES, err: "Request updated", type: "success" });
+    res.render("requests_edit", { request: found[0], PRIORITIES, STATUSES, back: requestsQuery(req.query), err: "Request updated", type: "success" });
   } catch (exception) {
     console.log("Error updating request", exception);
-    res.redirect("/requests?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect(requestsUrl(req.query, { type: "danger", msg: exception.message }));
   }
 });
 
 // Delete a request
-router.get("/requests/:request_id/delete", async function (req, res) {
+router.post("/requests/:request_id/delete", async function (req, res) {
   try {
     const result = await deleteRequest(req.params.request_id);
     const ok = result.modifiedCount === 1;
-    res.redirect(
-      "/requests?type=" + (ok ? "success" : "danger") + "&msg=" + encodeURIComponent(ok ? "Request deleted" : "Request not found")
-    );
+    res.redirect(requestsUrl(req.body, { type: ok ? "success" : "danger", msg: ok ? "Request deleted" : "Request not found" }));
   } catch (exception) {
     console.log("Error deleting request", exception);
-    res.redirect("/requests?type=danger&msg=" + encodeURIComponent(exception.message));
+    res.redirect(requestsUrl(req.body, { type: "danger", msg: exception.message }));
   }
 });
 
@@ -227,7 +249,9 @@ router.post("/requests/create", async function (req, res) {
     }
     if (!req.body.user_id) throw new Error("Pick a tenant from the suggestions");
     const created = await createRequest(req.body);
-    res.redirect("/requests?type=success&msg=" + encodeURIComponent("Request " + created.request_id + " created"));
+    // New requests get the highest number, so they are on the last page
+    const { page } = await getRequestsPage({ page: 1e9 });
+    res.redirect(requestsUrl({ page }, { type: "success", msg: "Request " + created.request_id + " created" }));
   } catch (exception) {
     console.log("Error creating request", exception);
     const users = await getUsers().catch(() => []);

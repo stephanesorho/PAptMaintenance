@@ -1,0 +1,20 @@
+<%# Page links under a list. Needs: total, page, pages, perPage, count, label, pageUrl(n) %>
+<% if (total) { %>
+<nav class="list-pager" aria-label="<%= label %> pages">
+  <p class="pager-count">Showing <%= (page - 1) * perPage + 1 %>–<%= (page - 1) * perPage + count %> of <%= total %></p>
+  <% if (pages > 1) {
+       // Page numbers: first, last, and the ones around the current page
+       var shown = [], last = 0;
+       for (var n = 1; n <= pages; n++) {
+         if (n === 1 || n === pages || Math.abs(n - page) <= 1) { if (n - last > 1) shown.push(0); shown.push(n); last = n; }
+       } %>
+  <ul class="pagination mb-0">
+    <li class="page-item<%= page === 1 ? " disabled" : "" %>"><a class="page-link" href="<%= pageUrl(page - 1) %>" aria-label="Previous page">&lsaquo; Prev</a></li>
+    <% shown.forEach(function (n) { if (!n) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } else { %>
+    <li class="page-item<%= n === page ? " active" : "" %>"><a class="page-link" href="<%= pageUrl(n) %>"<%- n === page ? ' aria-current="page"' : "" %>><%= n %></a></li>
+    <% } }) %>
+    <li class="page-item<%= page === pages ? " disabled" : "" %>"><a class="page-link" href="<%= pageUrl(page + 1) %>" aria-label="Next page">Next &rsaquo;</a></li>
+  </ul>
+  <% } %>
+</nav>
+<% } %>

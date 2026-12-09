@@ -5,19 +5,24 @@ let cookieParser = require("cookie-parser");
 let logger = require("morgan");
 
 let indexRouter = require("./routes/index");
+let auth = require("./routes/auth");
 
 let app = express();
 
 // view engine setup
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
+app.set("trust proxy", 1); // the host serves the app over HTTPS through a proxy
 
 app.use(logger("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-app.use(cookieParser());
+app.use(cookieParser(auth.SECRET));
 app.use(express.static(path.join(__dirname, "public")));
 
+app.use(auth.signedIn);
+app.use("/", auth.router);
+app.use(auth.protect);
 app.use("/", indexRouter);
 
 // catch 404 and forward to error handler

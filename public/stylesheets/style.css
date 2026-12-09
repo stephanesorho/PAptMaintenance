@@ -65,7 +65,34 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 /* Tenant search */
 .table-search { max-width: 22rem; margin-bottom: 1rem; }
 
-/* Tenant pages */
+/* Manager sign-in */
+.visitor-note { background: #eef2f7; border-radius: 0.5rem; padding: 0.6rem 0.9rem; font-size: 0.9rem; color: #3d4a5c; }
+.demo-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  background: #eef2f7; border-radius: 0.6rem; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+.demo-account > div { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; }
+.nav-signout { display: flex; align-items: center; gap: 0.25rem; margin: 0; }
+.nav-signout .nav-link { padding-left: 0.5rem; text-decoration: none; }
+.nav-who { color: #fff; font-size: 0.85rem; background: rgba(255, 255, 255, 0.15); border-radius: 1rem; padding: 0.1rem 0.6rem; }
+
+/* Request history */
+.cell-title .opened { display: block; font-size: 0.8rem; font-weight: 400; color: #6c757d; }
+.history { margin-top: 1.5rem; }
+.history-summary { font-weight: 600; color: #1f3a5f; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.1rem; border-left: 2px solid #dbe2ea; }
+.timeline li { position: relative; padding: 0 0 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before { content: ""; position: absolute; left: -1.55rem; top: 0.35rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #fff; border: 2px solid #1f3a5f; }
+.timeline li.tl-opened::before { background: #1f3a5f; }
+.timeline li.tl-done::before { background: #198754; border-color: #198754; }
+.timeline time { font-size: 0.8rem; color: #6c757d; }
+
+/* Request filters */
+.list-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 1rem; }
+.list-filters > div { min-width: 10rem; }
+.list-filters .form-label { font-size: 0.85rem; margin-bottom: 0.25rem; }
+@media (max-width: 36rem) { .list-filters > div { flex: 1 1 45%; min-width: 0; } }
+
+/* List pages */
 .list-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
 .pager-count { margin: 0; color: #6c757d; font-size: 0.9rem; }
 .list-pager .page-link { color: #1f3a5f; }

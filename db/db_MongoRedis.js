@@ -74,13 +74,30 @@ const requestKey = (request_id) => "request:" + request_id;
 // Sample data: the first 50 tenants of aptMaintenance.json, 10 of them with an open request
 const SAMPLE_TENANTS = 50;
 const SAMPLE_REQUESTS = 10;
-const SAMPLE_VERSION = 2; // bump to reload the sample data on the next start
+const SAMPLE_VERSION = 3; // bump to reload the sample data on the next start
 
 // Made-up US numbers: 555-0100 to 555-0199 are set aside for fiction, so they never reach a real person
 const AREA_CODES = ["212", "312", "415", "617", "206", "303", "512", "404", "702", "919"];
 function fakePhone(user_id) {
   const area = AREA_CODES[user_id % AREA_CODES.length];
   return `(${area}) 555-01${String(user_id % 100).padStart(2, "0")}`;
+}
+
+// A believable history for a sample request: opened in the last few weeks, then moved along to its status
+const DAY = 24 * 60 * 60 * 1000;
+function sampleHistory(doc) {
+  const id = doc.request.request_id;
+  const opened = new Date(Date.now() - (3 + ((id * 7) % 25)) * DAY - id * 3600 * 1000);
+  const priority = doc.maintenance.priority;
+  const history = [{ at: opened, event: "opened", to: priority }];
+  const status = doc.maintenance.status;
+  let completed_at = null;
+  if (status !== "Pending") history.push({ at: new Date(+opened + DAY + id * 1800 * 1000), event: "status", from: "Pending", to: "In-Progress" });
+  if (status === "Completed") {
+    completed_at = new Date(+opened + (2 + (id % 3)) * DAY);
+    history.push({ at: completed_at, event: "status", from: "In-Progress", to: "Completed" });
+  }
+  return { opened_at: opened, completed_at, history };
 }
 
 function sampleTenants() {
@@ -107,6 +124,7 @@ function sampleTenants() {
     }
   }
   for (const doc of docs) doc.phone = doc.phone || fakePhone(doc.user_id);
+  for (const doc of docs) if (doc.request) doc.maintenance = { ...doc.maintenance, ...sampleHistory(doc) };
   return docs;
 }
 
@@ -284,6 +302,52 @@ async function getRequests() {
   return res;
 }
 
+// Sort choices for the requests list
+const REQUEST_SORTS = {
+  number: { request_id: 1 },
+  newest: { request_id: -1 },
+  priority: { priorityRank: 1, request_id: 1 },
+  status: { statusRank: 1, request_id: 1 },
+};
+
+// One page of requests, filtered by status and priority and sorted
+async function getRequestsPage({ page = 1, status = "", priority = "", sort = "number" } = {}) {
+  const users = await tenants();
+  const match = { request: { $exists: true } };
+  if (status) match["maintenance.status"] = status;
+  if (priority) match["maintenance.priority"] = priority;
+  const total = await users.countDocuments(match);
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  page = Math.min(Math.max(1, parseInt(page, 10) || 1), pages);
+  const requests = await users
+    .aggregate([
+      { $match: match },
+      {
+        $project: {
+          _id: 0,
+          request_title: "$request.title",
+          request_id: "$request.request_id",
+          priority: "$maintenance.priority",
+          status: "$maintenance.status",
+          contractor: "$contractor.name",
+          opened_at: { $ifNull: ["$maintenance.opened_at", "$maintenance.timestamp"] },
+          completed_at: "$maintenance.completed_at",
+          user_id: 1,
+          name: 1,
+          apt_number: 1,
+          // High priority first; open requests before finished ones
+          priorityRank: { $indexOfArray: [["high", "medium", "low"], "$maintenance.priority"] },
+          statusRank: { $indexOfArray: [["Pending", "In-Progress", "Completed"], "$maintenance.status"] },
+        },
+      },
+      { $sort: REQUEST_SORTS[sort] || REQUEST_SORTS.number },
+      { $skip: (page - 1) * PER_PAGE },
+      { $limit: PER_PAGE },
+    ])
+    .toArray();
+  return { requests, total, page, pages, perPage: PER_PAGE };
+}
+
 async function getCachedTitles() {
   return (await redis()).hGetAll(REDIS_KEY);
 }
@@ -297,6 +361,9 @@ async function getRequestById(request_id) {
       request_id: "$request.request_id",
       priority: "$maintenance.priority",
       status: "$maintenance.status",
+      opened_at: { $ifNull: ["$maintenance.opened_at", "$maintenance.timestamp"] },
+      completed_at: "$maintenance.completed_at",
+      history: { $ifNull: ["$maintenance.history", []] },
       user_id: 1,
       name: 1,
     })
@@ -306,16 +373,27 @@ async function getRequestById(request_id) {
 
 async function updateRequest(request_id, newRequest) {
   const users = await tenants();
-  const res = await users.updateOne(
-    { "request.request_id": parseInt(request_id) },
-    {
-      $set: {
-        "request.title": newRequest.title,
-        "maintenance.priority": newRequest.priority,
-        "maintenance.status": newRequest.status,
-      },
-    }
-  );
+  const filter = { "request.request_id": parseInt(request_id) };
+  const [before] = await users.find(filter).limit(1).toArray();
+  if (!before) throw new Error("Request " + request_id + " not found");
+
+  // Write down what changed, so the request keeps its history
+  const at = new Date();
+  const changes = [];
+  const was = before.maintenance || {};
+  if (newRequest.status && newRequest.status !== was.status) changes.push({ at, event: "status", from: was.status, to: newRequest.status });
+  if (newRequest.priority && newRequest.priority !== was.priority) changes.push({ at, event: "priority", from: was.priority, to: newRequest.priority });
+  if (newRequest.title && newRequest.title !== before.request.title) changes.push({ at, event: "title", from: before.request.title, to: newRequest.title });
+
+  const set = {
+    "request.title": newRequest.title,
+    "maintenance.priority": newRequest.priority,
+    "maintenance.status": newRequest.status,
+  };
+  if (newRequest.status !== was.status) set["maintenance.completed_at"] = newRequest.status === "Completed" ? at : null;
+  const update = { $set: set };
+  if (changes.length) update.$push = { "maintenance.history": { $each: changes } };
+  const res = await users.updateOne(filter, update);
   await (await redis()).hSet(REDIS_KEY, { [requestKey(request_id)]: newRequest.title });
   return res;
 }
@@ -347,6 +425,9 @@ async function createRequest(newRequest) {
           priority: newRequest.priority || "low",
           status: "Pending",
           timestamp: new Date().toLocaleDateString("en-US"),
+          opened_at: new Date(),
+          completed_at: null,
+          history: [{ at: new Date(), event: "opened", to: newRequest.priority || "low" }],
         },
       },
     }
@@ -372,6 +453,7 @@ module.exports = {
   restoreUser,
   createUser,
   getRequests,
+  getRequestsPage,
   getCachedTitles,
   getRequestById,
   updateRequest,

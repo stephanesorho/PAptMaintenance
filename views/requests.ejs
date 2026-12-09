@@ -14,7 +14,33 @@
       <a href="/requests/create" class="btn btn-primary">Create Request</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
+    <% if (!manager) { %><p class="visitor-note">You’re looking around as a visitor. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in as the manager</a> to add, edit or delete.</p><% } %>
     <p class="text-muted small">Requests are stored in MongoDB; their titles are cached in Redis (<%= cached %> cached).</p>
+    <form class="list-filters" method="get" action="/requests" id="request-filters">
+      <div>
+        <label class="form-label" for="f-status">Status</label>
+        <select id="f-status" name="status" class="form-select">
+          <option value="">All</option>
+          <% STATUSES.forEach(function (s) { %><option value="<%= s %>"<%= f.status === s ? " selected" : "" %>><%= s %></option><% }) %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="f-priority">Priority</label>
+        <select id="f-priority" name="priority" class="form-select">
+          <option value="">All</option>
+          <% PRIORITIES.forEach(function (p) { %><option value="<%= p %>"<%= f.priority === p ? " selected" : "" %>><%= p[0].toUpperCase() + p.slice(1) %></option><% }) %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="f-sort">Sort by</label>
+        <select id="f-sort" name="sort" class="form-select">
+          <% [["number", "Request #"], ["newest", "Newest first"], ["priority", "Priority, high first"], ["status", "Status, open first"]].forEach(function (o) { %>
+          <option value="<%= o[0] %>"<%= f.sort === o[0] ? " selected" : "" %>><%= o[1] %></option><% }) %>
+        </select>
+      </div>
+      <noscript><button type="submit" class="btn btn-primary">Apply</button></noscript>
+      <% if (f.status || f.priority || f.sort !== "number") { %><a href="/requests" class="btn btn-link clear-filters">Clear</a><% } %>
+    </form>
     <div class="table-responsive card-table">
       <table class="table table-hover align-middle mb-0 stack-table stack-lg">
         <thead>
@@ -33,22 +59,59 @@
           <% requests.forEach(function(request){ %>
           <tr>
             <th scope="row" class="cell-id"><span class="id-hash">#</span><%= request.request_id %></th>
-            <td class="cell-title"><%= request.request_title %></td>
+            <td class="cell-title"><%= request.request_title %><% if (request.opened_at) { %><span class="opened">Opened <%- include("./partials/when.ejs", { at: request.opened_at, withTime: false }) %></span><% } %></td>
             <td data-label="Tenant"><%= request.name %></td>
             <td data-label="Unit"><%= request.apt_number %></td>
             <td data-label="Priority"><span class="badge text-bg-<%= priorityClass[request.priority] || 'secondary' %>"><%= request.priority || "-" %></span></td>
             <td data-label="Status"><span class="badge text-bg-<%= statusClass[request.status] || 'light' %>"><%= request.status || "-" %></span></td>
             <td data-label="Contractor" class="cell-wide"><%= request.contractor || "-" %></td>
             <td class="text-end text-nowrap cell-actions">
-              <a href="/requests/<%= request.request_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
-              <a href="/requests/<%= request.request_id %>/delete" class="btn btn-outline-danger btn-sm">Delete</a>
+              <a href="/requests/<%= request.request_id %>/edit<%= back ? "?" + back : "" %>" class="btn btn-outline-primary btn-sm">Edit</a>
+              <% if (manager) { %>
+              <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirm-delete"
+                      data-id="<%= request.request_id %>" data-name="<%= request.request_title %>">Delete</button>
+              <% } else { %><a href="/login?next=<%= encodeURIComponent(currentUrl) %>" class="btn btn-outline-danger btn-sm">Delete</a><% } %>
             </td>
           </tr>
           <% }) %>
+          <% if (!requests.length) { %>
+          <tr class="no-match"><td colspan="8" class="text-center text-muted py-4"><%= f.status || f.priority ? "No request matches these filters." : "No requests yet." %></td></tr>
+          <% } %>
         </tbody>
       </table>
     </div>
+    <%- include("./partials/pager.ejs", { count: requests.length, label: "Request", pageUrl: function (n) { return requestsUrl({ status: f.status, priority: f.priority, sort: f.sort, page: n }); } }) %>
   </main>
+  <div class="modal fade" id="confirm-delete" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" method="post" id="confirm-form">
+        <input type="hidden" name="status" value="<%= f.status %>"><input type="hidden" name="priority" value="<%= f.priority %>">
+        <input type="hidden" name="sort" value="<%= f.sort %>"><input type="hidden" name="page" value="<%= page %>">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="confirm-title">Delete this request?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">The request <strong id="confirm-name"></strong> will be deleted. This can’t be undone.</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <%- include("./partials/footer.ejs") %>
+  <script>
+    // Fill the confirmation with the request chosen
+    document.getElementById("confirm-delete").addEventListener("show.bs.modal", function (e) {
+      var btn = e.relatedTarget;
+      document.getElementById("confirm-form").action = "/requests/" + btn.dataset.id + "/delete";
+      document.getElementById("confirm-name").textContent = btn.dataset.name;
+    });
+
+    // Apply a filter or sort as soon as it is picked
+    document.querySelectorAll("#request-filters select").forEach(function (sel) {
+      sel.addEventListener("change", function () { sel.form.submit(); });
+    });
+  </script>
 </body>
 </html>

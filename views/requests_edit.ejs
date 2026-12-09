@@ -10,7 +10,7 @@
     <h1>Edit request <%= request?.request_id %></h1>
     <p class="text-muted">Tenant: <%= request?.name %> (ID <%= request?.user_id %>)</p>
     <%- include("./partials/errMsg.ejs") %>
-    <form action="/requests/<%= request?.request_id %>/edit" method="POST" class="card-form">
+    <form action="/requests/<%= request?.request_id %>/edit<%= back ? "?" + back : "" %>" method="POST" class="card-form">
       <div class="mb-3">
         <label class="form-label" for="title">Request Title</label>
         <input id="title" type="text" value="<%= request.request_title %>" name="title" class="form-control" required maxlength="80">
@@ -30,8 +30,32 @@
         </div>
       </div>
       <button type="submit" class="btn btn-primary">Save</button>
-      <a href="/requests" class="btn btn-link">Back to requests</a>
+      <a href="/requests<%= back ? "?" + back : "" %>" class="btn btn-link">Back to requests</a>
     </form>
+    <section class="history card-form" aria-labelledby="history-title">
+      <h2 id="history-title" class="h5">History</h2>
+      <% if (request.completed_at && request.opened_at) {
+           var days = Math.max(1, Math.round((new Date(request.completed_at) - new Date(request.opened_at)) / 864e5)); %>
+      <p class="history-summary">Done in <%= days %> day<%= days === 1 ? "" : "s" %>.</p>
+      <% } %>
+      <% var events = request.history && request.history.length ? request.history.slice().reverse()
+           : (request.opened_at ? [{ at: request.opened_at, event: "opened", to: request.priority }] : []); %>
+      <% if (!events.length) { %><p class="text-muted mb-0">No history for this request.</p><% } else { %>
+      <ol class="timeline">
+        <% events.forEach(function (e) { %>
+        <li class="tl-<%= e.event %><%= e.to === "Completed" ? " tl-done" : "" %>">
+          <span class="tl-text">
+            <% if (e.event === "opened") { %>Opened with <strong><%= e.to %></strong> priority
+            <% } else if (e.event === "status") { %><%= e.to === "Completed" ? "Marked" : "Status changed to" %> <strong><%= e.to %></strong><% if (e.from) { %> <span class="text-muted">(was <%= e.from %>)</span><% } %>
+            <% } else if (e.event === "priority") { %>Priority changed to <strong><%= e.to %></strong> <span class="text-muted">(was <%= e.from %>)</span>
+            <% } else { %>Title changed to <strong><%= e.to %></strong><% } %>
+          </span>
+          <%- include("./partials/when.ejs", { at: e.at, withTime: true }) %>
+        </li>
+        <% }) %>
+      </ol>
+      <% } %>
+    </section>
   </main>
   <%- include("./partials/footer.ejs") %>
 </body>

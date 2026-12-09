@@ -9,6 +9,16 @@
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="/tenants">Tenants</a></li>
         <li class="nav-item"><a class="nav-link" href="/requests">Requests</a></li>
+        <% if (typeof manager !== "undefined" && manager) { %>
+        <li class="nav-item">
+          <form action="/logout" method="POST" class="nav-signout">
+            <input type="hidden" name="next" value="<%= currentUrl %>">
+            <span class="nav-who">Manager</span><button type="submit" class="nav-link btn btn-link">Sign out</button>
+          </form>
+        </li>
+        <% } else if (typeof currentUrl !== "undefined" && !currentUrl.startsWith("/login")) { %>
+        <li class="nav-item"><a class="nav-link nav-signin" href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in</a></li>
+        <% } %>
       </ul>
     </div>
   </div>

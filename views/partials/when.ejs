@@ -1,0 +1,4 @@
+<%_ /* A date as <time>: the day on the server, then the visitor's own time via dates.js. Needs: at, withTime */ _%>
+<%_ var d = at instanceof Date ? at : new Date(at); if (!isNaN(d)) { _%>
+<time datetime="<%= d.toISOString() %>"<%= typeof withTime !== "undefined" && withTime ? " data-time" : "" %>><%= d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) %></time>
+<%_ } _%>
