@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 272" width="650" height="272" role="img" aria-label="Relational diagram: a tenant has zero or one request">
+<rect width="650" height="272" fill="#ffffff"/>
+<g>
+<rect x="15" y="15" width="250" height="186" rx="8" fill="#ffffff" stroke="#b9bfb8" stroke-width="1.2"/>
+<path d="M15 23 a8 8 0 0 1 8 -8 h234 a8 8 0 0 1 8 8 v28 h-250 z" fill="#5c645f"/>
+<text x="29" y="38.5" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#eff0ee">tenant</text>
+<text x="27" y="71.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#3f5a48">PK</text>
+<text x="57" y="71.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#23271f" text-decoration="underline">user_id</text>
+<text x="253" y="71.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">INTEGER</text>
+<rect x="15.6" y="81" width="248.8" height="30" fill="#f4f5f3"/>
+<line x1="15" y1="81" x2="265" y2="81" stroke="#e3e6e1" stroke-width="1"/>
+<text x="57" y="101.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">name</text>
+<text x="253" y="101.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(60)</text>
+<line x1="15" y1="111" x2="265" y2="111" stroke="#e3e6e1" stroke-width="1"/>
+<text x="57" y="131.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">apt_number</text>
+<text x="253" y="131.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">INTEGER</text>
+<rect x="15.6" y="141" width="248.8" height="30" fill="#f4f5f3"/>
+<line x1="15" y1="141" x2="265" y2="141" stroke="#e3e6e1" stroke-width="1"/>
+<text x="57" y="161.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">phone</text>
+<text x="253" y="161.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(20)</text>
+<line x1="15" y1="171" x2="265" y2="171" stroke="#e3e6e1" stroke-width="1"/>
+<text x="57" y="191.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">email</text>
+<text x="253" y="191.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(100)</text>
+<line x1="49" y1="51" x2="49" y2="201" stroke="#e3e6e1" stroke-width="1"/>
+</g>
+<g>
+<rect x="385" y="15" width="250" height="216" rx="8" fill="#ffffff" stroke="#b9bfb8" stroke-width="1.2"/>
+<path d="M385 23 a8 8 0 0 1 8 -8 h234 a8 8 0 0 1 8 8 v28 h-250 z" fill="#5c645f"/>
+<text x="399" y="38.5" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#eff0ee">request</text>
+<text x="397" y="71.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#3f5a48">PK</text>
+<text x="427" y="71.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#23271f" text-decoration="underline">request_id</text>
+<text x="623" y="71.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">INTEGER</text>
+<rect x="385.6" y="81" width="248.8" height="30" fill="#f4f5f3"/>
+<line x1="385" y1="81" x2="635" y2="81" stroke="#e3e6e1" stroke-width="1"/>
+<text x="397" y="101.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#3f5a48">FK</text>
+<text x="427" y="101.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">user_id</text>
+<text x="623" y="101.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">INTEGER UNIQUE</text>
+<line x1="385" y1="111" x2="635" y2="111" stroke="#e3e6e1" stroke-width="1"/>
+<text x="427" y="131.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">title</text>
+<text x="623" y="131.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(100)</text>
+<rect x="385.6" y="141" width="248.8" height="30" fill="#f4f5f3"/>
+<line x1="385" y1="141" x2="635" y2="141" stroke="#e3e6e1" stroke-width="1"/>
+<text x="427" y="161.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">priority</text>
+<text x="623" y="161.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(6)</text>
+<line x1="385" y1="171" x2="635" y2="171" stroke="#e3e6e1" stroke-width="1"/>
+<text x="427" y="191.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">status</text>
+<text x="623" y="191.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(11)</text>
+<rect x="385.6" y="201" width="248.8" height="30" fill="#f4f5f3"/>
+<line x1="385" y1="201" x2="635" y2="201" stroke="#e3e6e1" stroke-width="1"/>
+<text x="427" y="221.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#23271f">contractor</text>
+<text x="623" y="221.0" text-anchor="end" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="12" fill="#6b716c">VARCHAR(60) NULL</text>
+<line x1="419" y1="51" x2="419" y2="231" stroke="#e3e6e1" stroke-width="1"/>
+</g>
+<path d="M265 66.0 H325.0 V96.0 H385" fill="none" stroke="#5c645f" stroke-width="1.6"/>
+<line x1="273" y1="59.0" x2="273" y2="73.0" stroke="#5c645f" stroke-width="1.6"/><line x1="279" y1="59.0" x2="279" y2="73.0" stroke="#5c645f" stroke-width="1.6"/>
+<line x1="377" y1="89.0" x2="377" y2="103.0" stroke="#5c645f" stroke-width="1.6"/><circle cx="366" cy="96.0" r="4.5" fill="#fff" stroke="#5c645f" stroke-width="1.6"/>
+<text x="325.0" y="54.0" text-anchor="middle" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6b716c">makes</text>
+<text x="15" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#3f5a48">PK</text><text x="40" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b716c">primary key</text>
+<text x="140" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#3f5a48">FK</text><text x="165" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b716c">foreign key</text>
+<line x1="300" y1="255" x2="336" y2="255" stroke="#5c645f" stroke-width="1.6"/>
+<line x1="336" y1="246" x2="336" y2="264" stroke="#b9bfb8" stroke-width="2"/>
+<line x1="328" y1="248" x2="328" y2="262" stroke="#5c645f" stroke-width="1.6"/><line x1="322" y1="248" x2="322" y2="262" stroke="#5c645f" stroke-width="1.6"/>
+<text x="348" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b716c">exactly one</text>
+<line x1="460" y1="255" x2="496" y2="255" stroke="#5c645f" stroke-width="1.6"/>
+<line x1="496" y1="246" x2="496" y2="264" stroke="#b9bfb8" stroke-width="2"/>
+<line x1="488" y1="248" x2="488" y2="262" stroke="#5c645f" stroke-width="1.6"/><circle cx="477" cy="255" r="4.5" fill="#fff" stroke="#5c645f" stroke-width="1.6"/>
+<text x="508" y="259" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b716c">zero or one</text>
+</svg>

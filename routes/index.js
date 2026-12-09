@@ -167,6 +167,12 @@ router.get("/requests/create", async function (req, res) {
 // Actually creates a request
 router.post("/requests/create", async function (req, res) {
   try {
+    // Without JavaScript the tenant id is empty: find it from the picked suggestion "Name · unit N (#id)"
+    if (!req.body.user_id && req.body.tenant) {
+      const m = String(req.body.tenant).match(/\(#(\d+)\)\s*$/);
+      if (m) req.body.user_id = m[1];
+    }
+    if (!req.body.user_id) throw new Error("Pick a tenant from the suggestions");
     const created = await createRequest(req.body);
     res.redirect("/requests?type=success&msg=" + encodeURIComponent("Request " + created.request_id + " created"));
   } catch (exception) {

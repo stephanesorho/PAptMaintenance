@@ -1,34 +1,73 @@
-# Apartment Maintenance System Project
+# Apartment Maintenance System
 
-## Apartment Maintenance Node Express SqLite EJS
+Keeps track of repairs in an apartment building: who asked, how urgent it is, and whether it’s done.
 
-A simple full stack server side rendered app
+[Live app](https://apartment-maintenance-ezvj.onrender.com/) · [Portfolio](https://stephanesorho.github.io/projects.html#apartment)
 
-## FrontEnd
+![Home page with tenant and request counts](docs/screenshots/home.png)
 
-/views/index.ejs
+## Screenshots
 
-HTML + EJS + ES6 + Bootstrap
+| Tenants | Requests |
+| --- | --- |
+| ![Tenants list](docs/screenshots/tenants.png) | ![Requests list](docs/screenshots/requests.png) |
 
-## BackEnd
+| Create a request | Edit a request | On a phone |
+| --- | --- | --- |
+| ![Create request form](docs/screenshots/create-request.png) | ![Edit request form](docs/screenshots/edit-request.png) | ![Requests on a phone](docs/screenshots/requests-mobile.png) |
 
-Node + Express
+## What it does
 
-### Routing
+- **Tenants:** create, list, edit and delete tenants (name, unit number, phone, email), and search them by name or unit number.
+- **Requests:** a tenant can have one open repair request at a time, with a title, a priority (low, medium, high), a status (Pending, In-Progress, Completed) and the contractor in charge. Requests can be created, edited and deleted; when creating one, the tenant is found by typing a name or a unit number and picking a suggestion.
+- **At a glance:** the home page shows the number of tenants, open requests and high-priority requests.
 
-/routes/index.js
+## Data model
 
-### DB Connector
+![Relational diagram: each request belongs to one tenant, and a tenant has at most one request](docs/data-model.svg)
 
-/db/dbConnector_MongoRedis
+The same data was designed three ways:
 
-## Database
+- **Relational:** two tables, `tenant` and `request`, linked by `request.user_id` (a foreign key to `tenant.user_id`, unique so a tenant has at most one request).
+- **Document (MongoDB):** the app stores each tenant as one document, with their request inside it:
 
-MongoDB + Redis
+  ```json
+  {
+    "user_id": 1,
+    "name": "Gina Orp",
+    "apt_number": 267,
+    "phone": "(212) 555-0123",
+    "email": "gorp@example.com",
+    "request": { "request_id": 57, "title": "fix faucet" },
+    "maintenance": { "priority": "low", "status": "Pending" }
+  }
+  ```
 
-## Usage
+- **In-memory (Redis):** request titles are kept in one Redis hash, `request`, with one field per request (`request:<request_id>` → title), so the requests list can show them quickly.
 
-```
+## Stack
+
+Node.js · Express · EJS · Bootstrap · MongoDB · Redis
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `app.js`, `bin/www` | Express app and server |
+| `routes/index.js` | Pages and form handlers |
+| `db/db_MongoRedis.js` | MongoDB and Redis queries |
+| `views/` | EJS pages |
+| `aptMaintenance.json` | Sample data, loaded into an empty database on first start |
+| `P2AptMaintenance/` | Earlier MongoDB-only version, with five example queries |
+
+## Run locally
+
+```bash
 npm install
-npm start
+npm start        # http://localhost:3000
 ```
+
+Environment variables:
+
+- `MONGO_URL`: MongoDB connection string (default `mongodb://localhost:27017`)
+- `REDIS_URL`: Redis connection string. Without it, an in-memory store is used instead.

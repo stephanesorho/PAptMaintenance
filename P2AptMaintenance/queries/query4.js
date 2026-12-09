@@ -9,10 +9,9 @@ async function updateUser() {
     const myDB = client.db("aptMaintenance");
     const users = myDB.collection("tenants");
 
-    //Query for counting documents
-    users.updateOne({ user_id: 3 }, { $set: { "request.title": "Broken AC" } });
-
-    // console.log(`Number of maintenances in progress: ${count}`);
+    // Change the request title of tenant 3
+    const result = await users.updateOne({ user_id: 3 }, { $set: { "request.title": "Broken AC" } });
+    console.log(`Tenants updated: ${result.modifiedCount}`);
   } finally {
     await client.close();
   }

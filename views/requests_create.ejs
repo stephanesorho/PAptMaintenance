@@ -11,12 +11,16 @@
     <%- include("./partials/errMsg.ejs") %>
     <form action="/requests/create" method="POST" class="card-form">
       <div class="mb-3">
-        <label class="form-label" for="user_id">Tenant</label>
-        <select id="user_id" name="user_id" class="form-select" required>
+        <label class="form-label" for="tenant">Tenant</label>
+        <input id="tenant" name="tenant" class="form-control" list="tenant-list" required autocomplete="off"
+               placeholder="Type a name or a unit number" aria-describedby="tenant-help">
+        <datalist id="tenant-list">
           <% users.forEach(function(user){ %>
-          <option value="<%= user.user_id %>"><%= user.user_id %> · <%= user.name %> (unit <%= user.apt_number %>)</option>
+          <option value="<%= user.name %> · unit <%= user.apt_number %> (#<%= user.user_id %>)" data-id="<%= user.user_id %>"></option>
           <% }) %>
-        </select>
+        </datalist>
+        <input type="hidden" id="user_id" name="user_id">
+        <div id="tenant-help" class="form-text">Start typing, then pick the tenant from the suggestions.</div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="title">Request Title</label>
@@ -33,5 +37,20 @@
     </form>
   </main>
   <%- include("./partials/footer.ejs") %>
+  <script>
+    // Turn the picked suggestion into the tenant's id
+    (function () {
+      var input = document.getElementById("tenant");
+      var hidden = document.getElementById("user_id");
+      var options = Array.prototype.slice.call(document.querySelectorAll("#tenant-list option"));
+      function sync() {
+        var match = options.filter(function (o) { return o.value === input.value.trim(); })[0];
+        hidden.value = match ? match.dataset.id : "";
+        input.setCustomValidity(match || !input.value ? "" : "Pick a tenant from the suggestions.");
+      }
+      input.addEventListener("input", sync);
+      input.addEventListener("change", sync);
+    })();
+  </script>
 </body>
 </html>

@@ -12,6 +12,14 @@
       <a href="/users/create" class="btn btn-primary">Create Tenant</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
+    <div class="table-search">
+      <label class="form-label" for="tenant-search">Search tenants</label>
+      <input id="tenant-search" type="search" class="form-control" list="tenant-names" autocomplete="off"
+             placeholder="Name or unit number">
+      <datalist id="tenant-names">
+        <% users.forEach(function(user){ %><option value="<%= user.name %>"></option><% }) %>
+      </datalist>
+    </div>
     <div class="table-responsive card-table">
       <table class="table table-hover align-middle mb-0">
         <thead>
@@ -26,7 +34,7 @@
         </thead>
         <tbody>
           <% users.forEach(function(user){ %>
-          <tr>
+          <tr data-name="<%= String(user.name).toLowerCase() %>" data-unit="<%= user.apt_number %>">
             <th scope="row"><%= user.user_id %></th>
             <td><%= user.name %></td>
             <td><%= user.apt_number %></td>
@@ -38,10 +46,30 @@
             </td>
           </tr>
           <% }) %>
+          <tr id="no-match" hidden><td colspan="6" class="text-center text-muted py-4">No tenant matches your search.</td></tr>
         </tbody>
       </table>
     </div>
   </main>
   <%- include("./partials/footer.ejs") %>
+  <script>
+    // Filter the list by name, or by unit number when only digits are typed
+    (function () {
+      var box = document.getElementById("tenant-search");
+      var rows = Array.prototype.slice.call(document.querySelectorAll("tbody tr[data-unit]"));
+      var empty = document.getElementById("no-match");
+      box.addEventListener("input", function () {
+        var q = box.value.trim().toLowerCase();
+        var byUnit = /^\d+$/.test(q);
+        var shown = 0;
+        rows.forEach(function (row) {
+          var ok = !q || (byUnit ? row.dataset.unit.indexOf(q) === 0 : row.dataset.name.indexOf(q) !== -1);
+          row.hidden = !ok;
+          if (ok) shown++;
+        });
+        empty.hidden = shown > 0;
+      });
+    })();
+  </script>
 </body>
 </html>

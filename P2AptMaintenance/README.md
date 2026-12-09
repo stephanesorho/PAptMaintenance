@@ -1,50 +1,43 @@
-# Apartment Maintenance System Project
+# Apartment Maintenance System: earlier MongoDB version
 
-## Apartment Maintenance Node Express SqLite EJS
+This folder keeps the earlier version of the app, which used MongoDB only. The current app, with Redis, is in the repository root.
 
-A simple full stack server side rendered app
+## Stack
 
-## FrontEnd
+Node.js · Express · EJS · Bootstrap · MongoDB
 
-/views/index.ejs
+| Path | Contents |
+| --- | --- |
+| `routes/index.js` | Pages and form handlers |
+| `db/dbConnector_Mongo.js` | MongoDB queries |
+| `views/` | EJS pages |
+| `queries/` | Five example MongoDB queries |
 
-HTML + EJS + ES6 + Bootstrap
+## Run the app
 
-## BackEnd
-
-Node + Express
-
-### Routing
-
-/routes/index.js
-
-### DB Connector
-
-/db/dbConnector_Mongo
-
-## Database
-
-MongoDB
-
-## Usage
-
-```
+```bash
 npm install
 npm start
 ```
 
-# Instructions to run the queries on DB
+## Run the example queries
 
-1. Download aptMaintenance.json file and query files
+1. Import the sample data into a local MongoDB:
 
-2. Import file using mongoimport
+   ```bash
    mongoimport -h localhost:27017 -d aptMaintenance -c tenants --file aptMaintenance.json
+   ```
 
-3. Open new folder and run node prompt:
-   npm init -y
+2. Install the MongoDB driver if needed (`npm install mongodb`), then run a query:
 
-If MongoDB is not installed, run:
-npm install mongodb
+   ```bash
+   node queries/query1.js
+   ```
 
-4. Add query files to folder and run them using
-   node query#.js
+| File | What it does |
+| --- | --- |
+| `query1.js` | Counts the repairs in progress |
+| `query2.js` | Lists the five contractors with the lowest labor cost |
+| `query3.js` | Totals the labor cost of each available contractor |
+| `query4.js` | Changes the request title of one tenant |
+| `query5.js` | Finds the most common request title |
