@@ -16,7 +16,7 @@
     <%- include("./partials/errMsg.ejs") %>
     <p class="text-muted small">Requests are stored in MongoDB; their titles are cached in Redis (<%= cached %> cached).</p>
     <div class="table-responsive card-table">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0 stack-table stack-lg">
         <thead>
           <tr>
             <th scope="col">Request #</th>
@@ -32,14 +32,14 @@
         <tbody>
           <% requests.forEach(function(request){ %>
           <tr>
-            <th scope="row"><%= request.request_id %></th>
-            <td><%= request.request_title %></td>
-            <td><%= request.name %></td>
-            <td><%= request.apt_number %></td>
-            <td><span class="badge text-bg-<%= priorityClass[request.priority] || 'secondary' %>"><%= request.priority || "-" %></span></td>
-            <td><span class="badge text-bg-<%= statusClass[request.status] || 'light' %>"><%= request.status || "-" %></span></td>
-            <td><%= request.contractor || "-" %></td>
-            <td class="text-end text-nowrap">
+            <th scope="row" class="cell-id"><span class="id-hash">#</span><%= request.request_id %></th>
+            <td class="cell-title"><%= request.request_title %></td>
+            <td data-label="Tenant"><%= request.name %></td>
+            <td data-label="Unit"><%= request.apt_number %></td>
+            <td data-label="Priority"><span class="badge text-bg-<%= priorityClass[request.priority] || 'secondary' %>"><%= request.priority || "-" %></span></td>
+            <td data-label="Status"><span class="badge text-bg-<%= statusClass[request.status] || 'light' %>"><%= request.status || "-" %></span></td>
+            <td data-label="Contractor" class="cell-wide"><%= request.contractor || "-" %></td>
+            <td class="text-end text-nowrap cell-actions">
               <a href="/requests/<%= request.request_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
               <a href="/requests/<%= request.request_id %>/delete" class="btn btn-outline-danger btn-sm">Delete</a>
             </td>

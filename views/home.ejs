@@ -7,6 +7,8 @@
 <body>
   <%- include("./partials/navBar.ejs") %>
   <main class="container home">
+    <div class="home-hero">
+    <div class="home-text">
     <h1>Apartment Maintenance</h1>
     <p class="lead">Keeps track of repairs in an apartment building: who asked, how urgent it is, and whether it’s done.</p>
     <% if (stats) { %>
@@ -28,6 +30,26 @@
     <div class="home-links">
       <a href="/tenants" class="btn btn-outline-primary">Tenants</a>
       <a href="/requests" class="btn btn-outline-primary">Requests</a>
+    </div>
+    </div>
+    <%
+      // A drawn building: one lit window for each open request
+      const cols = 4, rows = 5, total = cols * rows;
+      const order = [5, 14, 2, 11, 17, 8, 0, 19, 6, 13, 3, 16, 9, 1, 18, 10, 4, 15, 7, 12];
+      const lit = new Set(order.slice(0, Math.min(stats ? stats.openRequests : 0, total)));
+    %>
+    <figure class="home-building">
+      <svg viewBox="0 0 200 250" role="img" aria-labelledby="building-caption">
+        <rect x="10" y="236" width="180" height="6" rx="3" fill="#d7dde5"/>
+        <rect x="30" y="20" width="140" height="218" rx="6" fill="#1f3a5f"/>
+        <rect x="24" y="14" width="152" height="12" rx="4" fill="#163050"/>
+        <% for (let i = 0; i < total; i++) { const c = i % cols, r = Math.floor(i / cols); %>
+        <rect x="<%= 46 + c * 29 %>" y="<%= 40 + r * 34 %>" width="20" height="22" rx="2" fill="<%= lit.has(i) ? '#f6d77a' : '#2d4f7c' %>"/>
+        <% } %>
+        <rect x="88" y="208" width="24" height="30" rx="2" fill="#163050"/>
+      </svg>
+      <figcaption id="building-caption">Each lit window is an open request.</figcaption>
+    </figure>
     </div>
   </main>
   <%- include("./partials/footer.ejs") %>

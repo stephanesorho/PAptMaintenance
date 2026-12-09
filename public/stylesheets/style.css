@@ -41,7 +41,7 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 
 .badge { font-weight: 500; text-transform: capitalize; }
 
-.home { max-width: 680px; padding-top: 5rem !important; padding-bottom: 5rem !important; }
+.home { max-width: 1000px; padding-top: 5rem !important; padding-bottom: 5rem !important; }
 .home h1 { font-size: 2.25rem; margin-bottom: 0.5rem; }
 .home .lead { color: #5b6470; font-size: 1.1rem; margin-bottom: 2rem; }
 .home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
@@ -64,3 +64,64 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 
 /* Tenant search */
 .table-search { max-width: 22rem; margin-bottom: 1rem; }
+
+/* Home: text and stats next to a drawn building (stacked on phones) */
+.home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem); gap: 3rem; align-items: center; }
+.home-building { margin: 0; text-align: center; }
+.home-building svg { width: 100%; height: auto; display: block; }
+.home-building figcaption { color: #6b7480; font-size: 0.85rem; margin-top: 0.6rem; }
+.home-links { flex-wrap: wrap; }
+@media (max-width: 767.98px) {
+  .home { padding-top: 2.5rem !important; padding-bottom: 3rem !important; }
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .home-building { max-width: 11rem; margin: 0 auto; }
+}
+
+/* Tables become cards on smaller screens: tenants below 768px, requests (more columns) below 992px */
+.id-hash { display: none; }
+@media (max-width: 991.98px) { .stack-lg .id-hash { display: inline; } }
+@media (max-width: 767.98px) {
+  .stack-md .id-hash { display: inline; }
+  main.container { padding-top: 1.5rem; }
+  h1 { font-size: 1.5rem; }
+  .table-search { max-width: none; }
+}
+
+@media (max-width: 991.98px) {
+  .card-table:has(.stack-lg) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .stack-lg, .stack-lg tbody { display: block; }
+  .stack-lg thead { display: none; }
+  .stack-lg tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; }
+  .stack-lg tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 1rem;
+    background: #fff; border: 1px solid #e2e5e9; border-radius: 10px; padding: 0.9rem 1rem; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+  .stack-lg tbody tr[hidden] { display: none; }
+  .stack-lg.table > :not(caption) > * > * { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; min-width: 0; }
+  .stack-lg .cell-title { grid-column: 1; grid-row: 1; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .stack-lg .cell-id { grid-column: 2; grid-row: 1; justify-self: end; color: #8a929c; font-weight: 500; }
+  .stack-lg td[data-label]::before { content: attr(data-label); display: block; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #6b7480; margin-bottom: 0.1rem; }
+  .stack-lg .cell-wide, .stack-lg .cell-actions { grid-column: 1 / -1; }
+  .stack-lg .cell-email { overflow-wrap: anywhere; }
+  .stack-lg .cell-actions { display: flex !important; gap: 0.5rem; padding-top: 0.25rem !important; }
+  .stack-lg .cell-actions .btn { flex: 1; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+  .stack-lg tr.no-match { display: block; background: transparent; border: 0; box-shadow: none; }
+}
+@media (max-width: 767.98px) {
+  .card-table:has(.stack-md) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .stack-md, .stack-md tbody { display: block; }
+  .stack-md thead { display: none; }
+  .stack-md tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; }
+  .stack-md tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 1rem;
+    background: #fff; border: 1px solid #e2e5e9; border-radius: 10px; padding: 0.9rem 1rem; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+  .stack-md tbody tr[hidden] { display: none; }
+  .stack-md.table > :not(caption) > * > * { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; min-width: 0; }
+  .stack-md .cell-title { grid-column: 1; grid-row: 1; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .stack-md .cell-id { grid-column: 2; grid-row: 1; justify-self: end; color: #8a929c; font-weight: 500; }
+  .stack-md td[data-label]::before { content: attr(data-label); display: block; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #6b7480; margin-bottom: 0.1rem; }
+  .stack-md .cell-wide, .stack-md .cell-actions { grid-column: 1 / -1; }
+  .stack-md .cell-email { overflow-wrap: anywhere; }
+  .stack-md .cell-actions { display: flex !important; gap: 0.5rem; padding-top: 0.25rem !important; }
+  .stack-md .cell-actions .btn { flex: 1; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+  .stack-md tr.no-match { display: block; background: transparent; border: 0; box-shadow: none; }
+}

@@ -21,7 +21,7 @@
       </datalist>
     </div>
     <div class="table-responsive card-table">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0 stack-table stack-md">
         <thead>
           <tr>
             <th scope="col">ID</th>
@@ -35,18 +35,18 @@
         <tbody>
           <% users.forEach(function(user){ %>
           <tr data-name="<%= String(user.name).toLowerCase() %>" data-unit="<%= user.apt_number %>">
-            <th scope="row"><%= user.user_id %></th>
-            <td><%= user.name %></td>
-            <td><%= user.apt_number %></td>
-            <td class="text-nowrap"><%= user.phone || "" %></td>
-            <td><%= user.email %></td>
-            <td class="text-end text-nowrap">
+            <th scope="row" class="cell-id"><span class="id-hash">#</span><%= user.user_id %></th>
+            <td class="cell-title"><%= user.name %></td>
+            <td data-label="Unit"><%= user.apt_number %></td>
+            <td data-label="Phone" class="text-nowrap"><%= user.phone || "" %></td>
+            <td data-label="Email" class="cell-wide cell-email"><%= user.email %></td>
+            <td class="text-end text-nowrap cell-actions">
               <a href="/users/<%= user.user_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
               <a href="/users/<%= user.user_id %>/delete" class="btn btn-outline-danger btn-sm">Delete</a>
             </td>
           </tr>
           <% }) %>
-          <tr id="no-match" hidden><td colspan="6" class="text-center text-muted py-4">No tenant matches your search.</td></tr>
+          <tr id="no-match" class="no-match" hidden><td colspan="6" class="text-center text-muted py-4">No tenant matches your search.</td></tr>
         </tbody>
       </table>
     </div>
