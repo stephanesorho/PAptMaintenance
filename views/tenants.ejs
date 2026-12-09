@@ -12,6 +12,15 @@
       <a href="/users/create" class="btn btn-primary">Create Tenant</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
+    <% if (typeof undo !== "undefined" && undo) { %>
+    <div id="undo-bar" class="alert alert-success undo-alert" role="status" aria-live="polite">
+      <span id="undo-text">Tenant <strong><%= undo.name %></strong> deleted.</span>
+      <form method="post" action="/users/<%= undo.user_id %>/restore" id="undo-form">
+        <button type="submit" class="btn btn-success btn-sm">Undo (<span id="undo-left"><%= undo.seconds %></span>)</button>
+      </form>
+      <i class="undo-timer" style="animation-duration: <%= undo.seconds %>s" aria-hidden="true"></i>
+    </div>
+    <% } %>
     <div class="table-search">
       <label class="form-label" for="tenant-search">Search tenants</label>
       <input id="tenant-search" type="search" class="form-control" list="tenant-names" autocomplete="off"
@@ -42,7 +51,8 @@
             <td data-label="Email" class="cell-wide cell-email"><%= user.email %></td>
             <td class="text-end text-nowrap cell-actions">
               <a href="/users/<%= user.user_id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
-              <a href="/users/<%= user.user_id %>/delete" class="btn btn-outline-danger btn-sm">Delete</a>
+              <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirm-delete"
+                      data-id="<%= user.user_id %>" data-name="<%= user.name %>">Delete</button>
             </td>
           </tr>
           <% }) %>
@@ -51,8 +61,46 @@
       </table>
     </div>
   </main>
+  <div class="modal fade" id="confirm-delete" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" method="post" id="confirm-form">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="confirm-title">Delete this tenant?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body"><strong id="confirm-name"></strong> will be deleted, along with their request if they have one.</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <%- include("./partials/footer.ejs") %>
   <script>
+    // Fill the confirmation with the tenant chosen
+    document.getElementById("confirm-delete").addEventListener("show.bs.modal", function (e) {
+      var btn = e.relatedTarget;
+      document.getElementById("confirm-form").action = "/users/" + btn.dataset.id + "/delete";
+      document.getElementById("confirm-name").textContent = btn.dataset.name;
+    });
+
+    // Undo countdown after a delete
+    (function () {
+      var left = document.getElementById("undo-left");
+      if (!left) return;
+      history.replaceState(null, "", "/tenants");
+      var n = parseInt(left.textContent, 10);
+      var t = setInterval(function () {
+        n -= 1;
+        left.textContent = n;
+        if (n > 0) return;
+        clearInterval(t);
+        document.getElementById("undo-form").remove();
+        document.querySelector("#undo-bar .undo-timer").remove();
+      }, 1000);
+    })();
+
     // Filter the list by name, or by unit number when only digits are typed
     (function () {
       var box = document.getElementById("tenant-search");

@@ -130,3 +130,10 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
   .stack-md .cell-actions .btn { flex: 1; padding-top: 0.45rem; padding-bottom: 0.45rem; }
   .stack-md tr.no-match { display: block; background: transparent; border: 0; box-shadow: none; }
 }
+
+/* Undo bar after deleting a tenant */
+.undo-alert { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.undo-alert form { margin: 0; }
+.undo-timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: currentColor; opacity: .5; transform-origin: left; animation: undo-timer linear forwards; }
+@keyframes undo-timer { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .undo-timer { animation: none; } }

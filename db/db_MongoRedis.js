@@ -193,13 +193,22 @@ async function updateUser(user_id, newUser) {
   );
 }
 
+// Returns the deleted tenant (or null), so the delete can be undone with restoreUser()
 async function deleteUser(user_id) {
   const users = await tenants();
-  const [user] = await users.find({ user_id: parseInt(user_id) }).limit(1).toArray();
-  const res = await users.deleteOne({ user_id: parseInt(user_id) });
+  const user = await users.findOneAndDelete({ user_id: parseInt(user_id) });
   // Remove the tenant's request title from the Redis hash too
   if (user && user.request) await (await redis()).hDel(REDIS_KEY, requestKey(user.request.request_id));
-  return res;
+  return user;
+}
+
+// Puts a deleted tenant back exactly as it was, with its request
+async function restoreUser(user) {
+  const users = await tenants();
+  await users.insertOne(user);
+  if (user.request) {
+    await (await redis()).hSet(REDIS_KEY, { [requestKey(user.request.request_id)]: user.request.title });
+  }
 }
 
 async function createUser(newUser) {
@@ -330,6 +339,7 @@ module.exports = {
   getUserById,
   updateUser,
   deleteUser,
+  restoreUser,
   createUser,
   getRequests,
   getCachedTitles,

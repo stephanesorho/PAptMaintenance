@@ -7,6 +7,7 @@ const {
   getUserById,
   updateUser,
   deleteUser,
+  restoreUser,
   createUser,
   getRequests,
   getCachedTitles,
@@ -19,6 +20,10 @@ const {
 
 const PRIORITIES = ["low", "medium", "high"];
 const STATUSES = ["Pending", "In-Progress", "Completed"];
+
+// A deleted tenant is kept for a few seconds so the delete can be undone
+const UNDO_SECONDS = 5;
+const recentlyDeleted = new Map(); // user_id -> { user, until }
 
 /* GET home page */
 router.get("/", async function (req, res) {
@@ -35,10 +40,18 @@ router.get("/", async function (req, res) {
 router.get("/tenants", async function (req, res) {
   try {
     const users = await getUsers();
-    res.render("tenants", { users, err: req.query.msg || "", type: req.query.type || "success" });
+    let err = req.query.msg || "";
+    let undo = null;
+    if (req.query.deleted) {
+      const entry = recentlyDeleted.get(req.query.deleted);
+      const seconds = entry ? Math.ceil((entry.until - Date.now()) / 1000) : 0;
+      if (seconds > 0) undo = { user_id: entry.user.user_id, name: entry.user.name, seconds };
+      else err = "Tenant deleted";
+    }
+    res.render("tenants", { users, err, undo, type: req.query.type || "success" });
   } catch (exception) {
     console.log("Error reading tenants", exception);
-    res.render("tenants", { users: [], err: `Database error: ${exception.message}`, type: "danger" });
+    res.render("tenants", { users: [], err: `Database error: ${exception.message}`, undo: null, type: "danger" });
   }
 });
 
@@ -69,17 +82,36 @@ router.post("/users/:user_id/edit", async function (req, res) {
   }
 });
 
-// Delete a tenant
-router.get("/users/:user_id/delete", async function (req, res) {
+// Delete a tenant (after the user confirms). It can be undone for a few seconds.
+router.post("/users/:user_id/delete", async function (req, res) {
   try {
-    const result = await deleteUser(req.params.user_id);
-    const ok = result.deletedCount === 1;
-    res.redirect(
-      "/tenants?type=" + (ok ? "success" : "danger") + "&msg=" + encodeURIComponent(ok ? "Tenant deleted" : "Tenant not found")
-    );
+    const user = await deleteUser(req.params.user_id);
+    if (!user) return res.redirect("/tenants?type=danger&msg=" + encodeURIComponent("Tenant not found"));
+    const key = String(user.user_id);
+    recentlyDeleted.set(key, { user, until: Date.now() + UNDO_SECONDS * 1000 });
+    // Kept a little longer than the Undo button shows, for slow connections
+    setTimeout(() => recentlyDeleted.delete(key), (UNDO_SECONDS + 3) * 1000).unref();
+    res.redirect("/tenants?deleted=" + key);
   } catch (exception) {
     console.log("Error deleting tenant", exception);
     res.redirect("/tenants?type=danger&msg=" + encodeURIComponent(exception.message));
+  }
+});
+
+// Undo a delete
+router.post("/users/:user_id/restore", async function (req, res) {
+  const entry = recentlyDeleted.get(req.params.user_id);
+  if (!entry) {
+    return res.redirect("/tenants?type=danger&msg=" + encodeURIComponent("Too late to undo: the tenant was deleted for good."));
+  }
+  try {
+    recentlyDeleted.delete(req.params.user_id);
+    await restoreUser(entry.user);
+    res.redirect("/tenants?type=success&msg=" + encodeURIComponent("Tenant " + entry.user.name + " restored"));
+  } catch (exception) {
+    console.log("Error restoring tenant", exception);
+    const msg = exception.code === 11000 ? "Could not restore: tenant number " + entry.user.user_id + " is now used by another tenant." : exception.message;
+    res.redirect("/tenants?type=danger&msg=" + encodeURIComponent(msg));
   }
 });
 

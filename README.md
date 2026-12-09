@@ -18,7 +18,7 @@ Keeps track of repairs in an apartment building: who asked, how urgent it is, an
 
 ## What it does
 
-- **Tenants:** create, list, edit and delete tenants (name, unit number, phone, email), and search them by name or unit number.
+- **Tenants:** create, list, edit and delete tenants (name, unit number, phone, email), and search them by name or unit number. Deleting a tenant asks for confirmation first, then offers Undo for 5 seconds.
 - **Requests:** a tenant can have one open repair request at a time, with a title, a priority (low, medium, high), a status (Pending, In-Progress, Completed) and the contractor in charge. Requests can be created, edited and deleted; when creating one, the tenant is found by typing a name or a unit number and picking a suggestion.
 - **At a glance:** the home page shows the number of tenants, open requests and high-priority requests.
 
