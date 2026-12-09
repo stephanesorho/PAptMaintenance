@@ -23,7 +23,7 @@ Keeps track of repairs in an apartment building: who asked, how urgent it is, an
 - **Tenants:** create, list, edit and delete tenants (name, unit number, phone, email), 10 per page, and search all of them by name or unit number. Deleting a tenant asks for confirmation first, then offers Undo for 5 seconds.
 - **Requests:** a tenant can have one open repair request at a time, with a title, a priority (low, medium, high), a status (Pending, In-Progress, Completed) and the contractor in charge. Requests can be filtered by status and priority, sorted, created, edited and deleted; when creating one, the tenant is found by typing a name or a unit number and picking a suggestion.
 - **History:** each request keeps a dated record of when it was opened and of every change to its status, priority or title, and shows how many days it took to complete.
-- **Manager sign-in:** anyone can look around; adding, editing and deleting need the manager account. The live app uses a demo account, shown on its sign-in page.
+- **Manager sign-in:** anyone can look around; adding, editing and deleting need the manager account. Portfolio visitors can sign in to the live app with `building.manager@example.com` and `Repairs2026!`.
 - **At a glance:** the home page shows the number of tenants, open requests and high-priority requests.
 
 ## Data model
@@ -85,5 +85,5 @@ Environment variables:
 
 - `MONGO_URL`: MongoDB connection string (default `mongodb://localhost:27017`)
 - `REDIS_URL`: Redis connection string. Without it, an in-memory store is used instead.
-- `MANAGER_USER`, `MANAGER_PASSWORD`: the manager account. Without `MANAGER_PASSWORD`, the demo account (`manager` / `demo-manager`) is used and shown on the sign-in page.
+- `MANAGER_EMAIL`, `MANAGER_PASSWORD`: the manager account. Without `MANAGER_PASSWORD`, the sample account above is used and shown on the sign-in page.
 - `SESSION_SECRET`: signs the sign-in cookie. Without it, a new one is made at each start, which signs the manager out.

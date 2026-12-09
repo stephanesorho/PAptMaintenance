@@ -12,7 +12,7 @@
       <a href="/users/create" class="btn btn-primary">Create Tenant</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
-    <% if (!manager) { %><p class="visitor-note">You’re looking around as a visitor. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in as the manager</a> to add, edit or delete.</p><% } %>
+    <% if (!manager) { %><p class="visitor-note">View only. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in</a> to add, edit or delete.</p><% } %>
     <% if (typeof undo !== "undefined" && undo) { %>
     <div id="undo-bar" class="alert alert-success undo-alert" role="status" aria-live="polite">
       <span id="undo-text">Tenant <strong><%= undo.name %></strong> deleted.</span>

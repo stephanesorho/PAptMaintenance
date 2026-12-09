@@ -82,7 +82,7 @@ test("tenant search covers every page", async () => {
 
 test("visitors can look but not change anything", async () => {
   let html = await page("/tenants");
-  assert.match(html, /looking around as a visitor/);
+  assert.match(html, /View only/);
   assert.doesNotMatch(html, /data-bs-target="#confirm-delete"/);
   let r = await get("/users/create");
   assert.equal(location(r), "/login?next=/users/create");
@@ -95,12 +95,13 @@ test("visitors can look but not change anything", async () => {
 
 test("manager sign-in", async () => {
   const html = await page("/login?next=/tenants");
-  assert.match(html, /Demo account/);
-  let r = await post("/login", { username: "manager", password: "wrong", next: "/tenants" });
+  assert.match(html, /Portfolio visitors: sign in with/);
+  assert.doesNotMatch(html, /demo/i);
+  let r = await post("/login", { email: "building.manager@example.com", password: "wrong", next: "/tenants" });
   assert.equal(r.status, 401);
-  r = await post("/login", { username: "manager", password: "demo-manager", next: "https://example.com" });
+  r = await post("/login", { email: "building.manager@example.com", password: "Repairs2026!", next: "https://example.com" });
   assert.equal(location(r), "/", "never sends you to another site");
-  r = await post("/login", { username: "manager", password: "demo-manager", next: "/tenants?page=2" });
+  r = await post("/login", { email: " Building.Manager@Example.com ", password: "Repairs2026!", next: "/tenants?page=2" });
   assert.equal(location(r), "/tenants?page=2");
   cookie = r.headers.get("set-cookie").split(";")[0];
   const signedIn = await page("/tenants");
@@ -217,7 +218,7 @@ test("sign out", async () => {
   assert.equal(location(r), "/tenants");
   assert.match(r.headers.get("set-cookie"), /^manager=.*Expires=Thu, 01 Jan 1970/, "the sign-in cookie is removed");
   cookie = "";
-  assert.match(await page("/tenants"), /looking around as a visitor/);
+  assert.match(await page("/tenants"), /View only/);
 });
 
 test("unknown page", async () => {

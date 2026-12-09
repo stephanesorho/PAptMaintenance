@@ -14,7 +14,7 @@
       <a href="/requests/create" class="btn btn-primary">Create Request</a>
     </div>
     <%- include("./partials/errMsg.ejs") %>
-    <% if (!manager) { %><p class="visitor-note">You’re looking around as a visitor. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in as the manager</a> to add, edit or delete.</p><% } %>
+    <% if (!manager) { %><p class="visitor-note">View only. <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">Sign in</a> to add, edit or delete.</p><% } %>
     <p class="text-muted small">Requests are stored in MongoDB; their titles are cached in Redis (<%= cached %> cached).</p>
     <form class="list-filters" method="get" action="/requests" id="request-filters">
       <div>

@@ -1,11 +1,12 @@
 // Manager sign-in. Visitors can look around; adding, editing and deleting need the manager account.
-// MANAGER_USER and MANAGER_PASSWORD set the account. Without MANAGER_PASSWORD the demo account is used and shown on the sign-in page.
+// MANAGER_EMAIL and MANAGER_PASSWORD set the account. Without MANAGER_PASSWORD a sample account is used,
+// and the sign-in page tells portfolio visitors how to use it.
 const crypto = require("crypto");
 const express = require("express");
 
-const USER = process.env.MANAGER_USER || "manager";
-const PASSWORD = process.env.MANAGER_PASSWORD || "demo-manager";
-const DEMO = !process.env.MANAGER_PASSWORD;
+const EMAIL = (process.env.MANAGER_EMAIL || "building.manager@example.com").toLowerCase();
+const PASSWORD = process.env.MANAGER_PASSWORD || "Repairs2026!";
+const SAMPLE = process.env.MANAGER_PASSWORD ? null : { email: EMAIL, password: PASSWORD };
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 const COOKIE = "manager";
 const HOURS = 8;
@@ -21,7 +22,7 @@ const safeNext = (next) => (typeof next === "string" && /^\/(?!\/)/.test(next) &
 const CHANGES = /^\/(users|requests)\/(create|\d+\/(edit|delete|restore))\/?$/;
 
 function signedIn(req, res, next) {
-  req.isManager = req.signedCookies[COOKIE] === USER;
+  req.isManager = req.signedCookies[COOKIE] === EMAIL;
   res.locals.manager = req.isManager;
   res.locals.currentUrl = req.originalUrl;
   next();
@@ -46,17 +47,18 @@ const router = express.Router();
 
 router.get("/login", (req, res) => {
   if (req.isManager) return res.redirect(safeNext(req.query.next));
-  res.render("login", { next: safeNext(req.query.next), demo: DEMO ? { user: USER, password: PASSWORD } : null, err: null, type: "danger" });
+  res.render("login", { next: safeNext(req.query.next), sample: SAMPLE, email: "", err: null, type: "danger" });
 });
 
 router.post("/login", async (req, res) => {
   const next = safeNext(req.body.next);
-  if (same(req.body.username || "", USER) && same(req.body.password || "", PASSWORD)) {
-    res.cookie(COOKIE, USER, { signed: true, httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: HOURS * 3600 * 1000 });
+  const email = String(req.body.email || "").trim().toLowerCase();
+  if (same(email, EMAIL) && same(req.body.password || "", PASSWORD)) {
+    res.cookie(COOKIE, EMAIL, { signed: true, httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: HOURS * 3600 * 1000 });
     return res.redirect(next);
   }
   await new Promise((r) => setTimeout(r, 400)); // slows down password guessing
-  res.status(401).render("login", { next, demo: DEMO ? { user: USER, password: PASSWORD } : null, err: "Wrong username or password.", type: "danger" });
+  res.status(401).render("login", { next, sample: SAMPLE, email, err: "Incorrect email or password.", type: "danger" });
 });
 
 router.post("/logout", (req, res) => {

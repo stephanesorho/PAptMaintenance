@@ -67,9 +67,11 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 
 /* Manager sign-in */
 .visitor-note { background: #eef2f7; border-radius: 0.5rem; padding: 0.6rem 0.9rem; font-size: 0.9rem; color: #3d4a5c; }
-.demo-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
-  background: #eef2f7; border-radius: 0.6rem; padding: 0.8rem 1rem; margin-bottom: 1rem; }
-.demo-account > div { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; }
+.login { display: flex; justify-content: center; padding-top: 1rem; }
+.login-card { width: 100%; max-width: 24rem; background: #fff; border: 1px solid #e3e7ec; border-radius: 0.75rem; padding: 1.75rem; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.login-card h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+.login-hint { margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid #e3e7ec; font-size: 0.8rem; color: #6c757d; }
+.login-hint span { color: #3d4a5c; font-weight: 600; white-space: nowrap; }
 .nav-signout { display: flex; align-items: center; gap: 0.25rem; margin: 0; }
 .nav-signout .nav-link { padding-left: 0.5rem; text-decoration: none; }
 .nav-who { color: #fff; font-size: 0.85rem; background: rgba(255, 255, 255, 0.15); border-radius: 1rem; padding: 0.1rem 0.6rem; }
