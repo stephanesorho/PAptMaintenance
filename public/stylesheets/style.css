@@ -41,7 +41,7 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 
 .badge { font-weight: 500; text-transform: capitalize; }
 
-.home { max-width: 1000px; padding-top: 5rem !important; padding-bottom: 5rem !important; }
+.home { max-width: 680px; padding-top: 5rem !important; padding-bottom: 5rem !important; }
 .home h1 { font-size: 2.25rem; margin-bottom: 0.5rem; }
 .home .lead { color: #5b6470; font-size: 1.1rem; margin-bottom: 2rem; }
 .home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
@@ -65,16 +65,21 @@ h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
 /* Tenant search */
 .table-search { max-width: 22rem; margin-bottom: 1rem; }
 
-/* Home: text and stats next to a drawn building (stacked on phones) */
-.home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem); gap: 3rem; align-items: center; }
-.home-building { margin: 0; text-align: center; }
-.home-building svg { width: 100%; height: auto; display: block; }
-.home-building figcaption { color: #6b7480; font-size: 0.85rem; margin-top: 0.6rem; }
+/* Home: two squares side by side, the stats on the left and the drawn building on the right */
+.home-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; max-width: 36rem; margin-bottom: 2rem; }
+.home .home-stats { display: grid; grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0; aspect-ratio: 1; }
+.home .stat { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 1.1rem; min-width: 0; }
+.home-building { aspect-ratio: 1; background: #eef2f7; border-radius: 0.6rem; display: flex; align-items: center; justify-content: center; padding: 8%; }
+.home-building svg { height: 100%; width: auto; max-width: 100%; display: block; }
 .home-links { flex-wrap: wrap; }
 @media (max-width: 767.98px) {
   .home { padding-top: 2.5rem !important; padding-bottom: 3rem !important; }
-  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .home-building { max-width: 11rem; margin: 0 auto; }
+}
+@media (max-width: 480px) {
+  .home-panel, .home .home-stats { gap: 0.5rem; }
+  .home .stat { padding: 0 0.7rem; }
+  .home .stat-label { font-size: 0.78rem; line-height: 1.2; }
+  .home .stat-value { font-size: 1.4rem; }
 }
 
 /* Tables become cards on smaller screens: tenants below 768px, requests (more columns) below 992px */
