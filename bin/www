@@ -30,7 +30,7 @@ server.listen(port);
 server.on("error", onError);
 server.on("listening", onListening);
 
-// Load the sample tenants the first time the database is empty
+// Load the sample tenants the first time the database is empty, or when they are a week old
 seedIfEmpty()
   .then((count) => count && console.log(`Loaded ${count} sample tenants`))
   .catch((err) => console.log("Could not reach the database yet: " + err.message));

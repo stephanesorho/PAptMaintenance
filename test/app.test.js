@@ -37,7 +37,8 @@ before(async () => {
   await c.close();
 
   app = spawn(process.execPath, [path.join(__dirname, "..", "bin", "www")], {
-    env: { ...process.env, PORT: String(PORT), MONGO_URL: mongo.getUri(), REDIS_URL: "", NODE_ENV: "production" },
+    // SAMPLE_CHECK_MS=0: check on every page whether the weekly reset is due
+    env: { ...process.env, PORT: String(PORT), MONGO_URL: mongo.getUri(), REDIS_URL: "", NODE_ENV: "production", SAMPLE_CHECK_MS: "0" },
   });
   app.stdout.on("data", (d) => (log += d));
   app.stderr.on("data", (d) => (log += d));
@@ -219,6 +220,22 @@ test("sign out", async () => {
   assert.match(r.headers.get("set-cookie"), /^manager=.*Expires=Thu, 01 Jan 1970/, "the sign-in cookie is removed");
   cookie = "";
   assert.match(await page("/tenants"), /View only/);
+});
+
+test("sample data comes back after a week", async () => {
+  // Visitors' changes stay while the sample is less than a week old
+  const c = await new MongoClient(mongo.getUri()).connect();
+  const meta = c.db("aptMaintenance").collection("meta");
+  await c.db("aptMaintenance").collection("tenants").insertOne({ user_id: 999, name: "Visitor Change", apt_number: 9, email: "v@example.com" });
+  await meta.updateOne({ _id: "sample" }, { $set: { at: new Date(Date.now() - 6 * 24 * 3600 * 1000) } });
+  assert.match(await page("/tenants?q=visitor"), /Visitor Change/, "6 days old: kept");
+  await meta.updateOne({ _id: "sample" }, { $set: { at: new Date(Date.now() - 7 * 24 * 3600 * 1000 - 1000) } });
+  const html = await page("/tenants");
+  assert.equal(showing(html), "Showing 1–10 of 50", "a week old: back to the 50 samples");
+  assert.doesNotMatch(await page("/tenants?q=visitor"), /Visitor Change/);
+  const { at } = await meta.findOne({ _id: "sample" });
+  assert.ok(Date.now() - at < 60 * 1000, "the next week starts now");
+  await c.close();
 });
 
 test("unknown page", async () => {

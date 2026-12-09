@@ -20,6 +20,10 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser(auth.SECRET));
 app.use(express.static(path.join(__dirname, "public")));
 
+// Put the sample data back once a week
+const { resetIfDue } = require("./db/db_MongoRedis.js");
+app.use((req, res, next) => resetIfDue().then(() => next(), next));
+
 app.use(auth.signedIn);
 app.use("/", auth.router);
 app.use(auth.protect);

@@ -13,7 +13,7 @@ Keeps track of repairs in an apartment building: who asked, how urgent it is, an
 > | --- | --- |
 > | `building.manager@example.com` | `Repairs2026!` |
 >
-> The live app holds sample data only, and it goes back to the samples each time a new version is deployed.
+> The live app holds sample data only, and it goes back to the original samples once a week.
 
 ![Home page with tenant and request counts](docs/screenshots/home.png)
 
@@ -95,4 +95,5 @@ Environment variables:
 - `MONGO_URL`: MongoDB connection string (default `mongodb://localhost:27017`)
 - `REDIS_URL`: Redis connection string. Without it, an in-memory store is used instead.
 - `MANAGER_EMAIL`, `MANAGER_PASSWORD`: the manager account. Without them, the account at the top of this page is used.
+- `RESET_DAYS`: how often the sample data is put back, in days (default 7; `0` turns it off).
 - `SESSION_SECRET`: signs the sign-in cookie. Without it, a new one is made at each start, which signs the manager out.

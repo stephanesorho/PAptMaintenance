@@ -128,13 +128,23 @@ function sampleTenants() {
   return docs;
 }
 
-// Load the sample data the first time the app runs, or when SAMPLE_VERSION changes
+// The sample data is put back once a week, so whatever visitors change does not stay.
+// RESET_DAYS changes how often (0 turns it off).
+const RESET_DAYS = process.env.RESET_DAYS === undefined ? 7 : Number(process.env.RESET_DAYS);
+
+// Load the sample data the first time the app runs, when SAMPLE_VERSION changes, or when it is a week old
 async function seedIfEmpty() {
   const users = await tenants();
   const meta = mongoClient.db(DB_NAME).collection("meta");
   const seeded = await meta.findOne({ _id: "sample" });
   const empty = (await users.estimatedDocumentCount()) === 0;
-  if (!empty && seeded && seeded.version === SAMPLE_VERSION) {
+  if (seeded && !seeded.at) {
+    // Loaded before resets existed: start the week from now
+    await meta.updateOne({ _id: "sample" }, { $set: { at: new Date() } });
+    seeded.at = new Date();
+  }
+  const stale = RESET_DAYS > 0 && seeded && Date.now() - seeded.at >= RESET_DAYS * DAY;
+  if (!empty && seeded && seeded.version === SAMPLE_VERSION && !stale) {
     // Give tenants saved before the phone field existed a made-up number
     const missing = await users.find({ phone: { $exists: false } }).project({ user_id: 1 }).toArray();
     if (missing.length) {
@@ -147,13 +157,28 @@ async function seedIfEmpty() {
   const docs = sampleTenants();
   await users.deleteMany({});
   await users.insertMany(docs);
-  await meta.updateOne({ _id: "sample" }, { $set: { version: SAMPLE_VERSION } }, { upsert: true });
+  await meta.updateOne({ _id: "sample" }, { $set: { version: SAMPLE_VERSION, at: new Date() } }, { upsert: true });
   await users.createIndex({ user_id: 1 }, { unique: true });
   await users.createIndex(
     { "request.request_id": 1 },
     { unique: true, partialFilterExpression: { "request.request_id": { $exists: true } } }
   );
   return docs.length;
+}
+
+// Checked as pages are opened (at most every 10 minutes), since a free host sleeps and timers do not run
+const CHECK_MS = process.env.SAMPLE_CHECK_MS === undefined ? 10 * 60 * 1000 : Number(process.env.SAMPLE_CHECK_MS);
+let lastCheck = Date.now(); // the start-up check in bin/www counts as the first one
+let checking = null;
+function resetIfDue() {
+  if (checking) return checking;
+  if (Date.now() - lastCheck < CHECK_MS) return Promise.resolve(0);
+  lastCheck = Date.now();
+  checking = seedIfEmpty()
+    .then((count) => (count && console.log(`Sample data reset: ${count} tenants`), count))
+    .catch((err) => (console.log("Could not check the sample data: " + err.message), 0))
+    .finally(() => (checking = null));
+  return checking;
 }
 
 async function nextId(field) {
@@ -444,6 +469,7 @@ async function status() {
 
 module.exports = {
   seedIfEmpty,
+  resetIfDue,
   getUsers,
   getUsersPage,
   getStats,
