@@ -28,7 +28,7 @@ Keeps track of repairs in an apartment building: who asked, how urgent it is, an
 
 The same data was designed three ways:
 
-- **Relational:** two tables, `tenant` and `request`, linked by `request.user_id` (a foreign key to `tenant.user_id`, unique so a tenant has at most one request).
+- **Relational:** two tables, `tenant` and `request`, linked by `request.user_id` (a foreign key to `tenant.user_id`, unique so a tenant has at most one request). The first version of the app used this design with SQLite: [P1AptMaintenance_nodeExpressSqliteEJS](https://github.com/stephanesorho/P1AptMaintenance_nodeExpressSqliteEJS).
 - **Document (MongoDB):** the app stores each tenant as one document, with their request inside it:
 
   ```json
