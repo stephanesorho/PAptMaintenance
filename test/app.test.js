@@ -95,8 +95,8 @@ test("visitors can look but not change anything", async () => {
 
 test("manager sign-in", async () => {
   const html = await page("/login?next=/tenants");
-  assert.match(html, /Portfolio visitors: sign in with/);
-  assert.doesNotMatch(html, /demo/i);
+  assert.match(html, /<h1>Sign in<\/h1>/);
+  assert.doesNotMatch(html, /Repairs2026|demo/i, "the sign-in details are only in the README");
   let r = await post("/login", { email: "building.manager@example.com", password: "wrong", next: "/tenants" });
   assert.equal(r.status, 401);
   r = await post("/login", { email: "building.manager@example.com", password: "Repairs2026!", next: "https://example.com" });
